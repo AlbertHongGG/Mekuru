@@ -1,27 +1,39 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
 
-/// A robust, deadlock-free viewport scroll and reading progress tracker.
+class _TileScanResult {
+  int bestVisibleIndex = -1;
+  double maxVisibleArea = -1.0;
+
+  int? anchorIndex;
+  double anchorTop = 0.0;
+  double anchorHeight = 0.0;
+
+  int? fallbackTopIndex;
+  double? fallbackTop;
+  double fallbackTopHeight = 0.0;
+}
+
+/// 無死鎖的視窗捲動與閱讀進度追蹤器。
 ///
-/// Features:
-/// 1. Dual-Pass Geometry Search: Fast local scan with a safe global fallback
-///    that guarantees the visible index tracker NEVER freezes during fast scrolling.
-/// 2. Bifurcated Output:
-///    - Immediate notification for preloader sliding window adjustments.
-///    - Debounced notification (default 800ms) for database history persistence.
+/// 1. 雙階段幾何搜尋：優先掃描局部鄰近頁碼，若快速捲動跳出範圍則自動退回全域掃描。
+/// 2. 雙軌輸出：
+///    - 即時通知預載視窗更新（無防抖）
+///    - 防抖（預設 800ms）寫入強型別 [ReadingPosition] 至資料庫
 class ViewerScrollTracker {
   final ScrollController scrollController;
   final Map<int, GlobalKey> activeKeys;
   final int Function() getTotalPages;
   final void Function(int visibleIndex) onVisibleIndexChanged;
-  final void Function(int anchorIndex, double anchorOffset) onSaveProgress;
+  final void Function(ReadingPosition position) onSaveProgress;
   final Duration saveDebounceDuration;
 
   Timer? _saveDebounceTimer;
-  int _currentVisibleIndex = 0;
-  int _currentAnchorIndex = 0;
-  double _currentAnchorOffset = 0.0;
-  int _lastSavedPacked = -1;
+  int _currentVisibleIndex;
+  ReadingPosition _pendingPosition;
+  ReadingPosition? _lastSavedPosition;
+  bool _trackingEnabled = true;
   bool _isDisposed = false;
 
   ViewerScrollTracker({
@@ -31,19 +43,20 @@ class ViewerScrollTracker {
     required this.onVisibleIndexChanged,
     required this.onSaveProgress,
     this.saveDebounceDuration = const Duration(milliseconds: 800),
-    int initialIndex = 0,
-    double initialOffset = 0.0,
-  })  : _currentVisibleIndex = initialIndex,
-        _currentAnchorIndex = initialIndex,
-        _currentAnchorOffset = initialOffset;
+    ReadingPosition? initialPosition,
+  })  : _currentVisibleIndex = initialPosition?.pageIndex ?? 0,
+        _pendingPosition = initialPosition ?? ReadingPosition.start();
 
   int get currentVisibleIndex => _currentVisibleIndex;
-  int get currentAnchorIndex => _currentAnchorIndex;
-  double get currentAnchorOffset => _currentAnchorOffset;
+  ReadingPosition get currentPosition => _pendingPosition;
 
-  /// Call whenever the scroll position changes.
+  void setTrackingEnabled(bool enabled) {
+    _trackingEnabled = enabled;
+  }
+
+  /// 捲動位置變更時呼叫
   void onScroll() {
-    if (_isDisposed || !scrollController.hasClients) return;
+    if (_isDisposed || !_trackingEnabled || !scrollController.hasClients) return;
 
     final totalPages = getTotalPages();
     if (totalPages == 0 || activeKeys.isEmpty) return;
@@ -52,183 +65,173 @@ class ViewerScrollTracker {
     final context = position.context.notificationContext;
     if (context == null) return;
     final viewportBox = context.findRenderObject() as RenderBox?;
-    if (viewportBox == null) return;
+    if (viewportBox == null || !viewportBox.hasSize) return;
 
     final viewportHeight = viewportBox.size.height;
+    final totalExtent = position.maxScrollExtent - position.minScrollExtent;
 
-    // Edge lock: Min scroll extent (Top)
+    // 1. 頂端邊界鎖定（若整話不足一屏，totalExtent <= 2，亦優先停留在起始位置）
     if (position.pixels <= position.minScrollExtent + 2) {
       _updateVisibleIndex(0);
-      _scheduleSave(0, 0.0);
+      _scheduleSave(ReadingPosition.start());
       return;
     }
 
-    // Edge lock: Max scroll extent (Bottom)
-    if (position.pixels >= position.maxScrollExtent - 2) {
+    // 2. 底端邊界鎖定：明確標記為底端貼齊，避免下次開啟將最後一頁頂置造成黑塊
+    if (totalExtent > 2 && position.pixels >= position.maxScrollExtent - 2) {
       final lastIdx = totalPages - 1;
       _updateVisibleIndex(lastIdx);
-      _scheduleSave(lastIdx, 0.0);
+      _scheduleSave(ReadingPosition.bottom(lastIdx));
       return;
     }
 
-    // --- Pass 1: Local Neighborhood Search ---
-    int bestVisibleIndex = -1;
-    double maxVisibleArea = -1.0;
-
-    int? anchorIndex;
-    double anchorOffset = 0.0;
-    double? bestTopCandidate;
-    int? bestTopCandidateIndex;
-
+    // 3. Pass 1: 局部鄰近頁碼掃描
+    final scan = _TileScanResult();
     final localStart = (_currentVisibleIndex - 2).clamp(0, totalPages - 1);
     final localEnd = (_currentVisibleIndex + 4).clamp(0, totalPages - 1);
 
     for (int i = localStart; i <= localEnd; i++) {
-      final key = activeKeys[i];
-      if (key?.currentContext == null) continue;
+      _inspectTile(i, activeKeys[i], viewportBox, viewportHeight, scan);
+    }
 
-      final renderBox = key!.currentContext!.findRenderObject() as RenderBox?;
+    // 4. Pass 2: 若局部掃描未命中（快速甩動），退回全域掃描防止追蹤卡死
+    if (scan.bestVisibleIndex == -1) {
+      for (final entry in activeKeys.entries) {
+        _inspectTile(
+            entry.key, entry.value, viewportBox, viewportHeight, scan);
+      }
+    }
+
+    // 5. 極端縫隙保底：找距離視窗中心最近的一頁
+    if (scan.bestVisibleIndex == -1) {
+      scan.bestVisibleIndex =
+          _findClosestToCenter(viewportBox, viewportHeight);
+    }
+
+    if (scan.bestVisibleIndex != -1) {
+      _updateVisibleIndex(scan.bestVisibleIndex);
+    }
+
+    if (scan.anchorIndex != null) {
+      final ratio = scan.anchorHeight > 0
+          ? (-scan.anchorTop / scan.anchorHeight).clamp(0.0, 1.0)
+          : 0.0;
+      _scheduleSave(ReadingPosition(
+        pageIndex: scan.anchorIndex!,
+        pageOffsetRatio: ratio,
+        anchorEdge: ReadingAnchorEdge.top,
+      ));
+    } else if (scan.fallbackTopIndex != null) {
+      _scheduleSave(ReadingPosition(
+        pageIndex: scan.fallbackTopIndex!,
+        pageOffsetRatio: 0.0,
+        anchorEdge: ReadingAnchorEdge.top,
+      ));
+    } else if (scan.bestVisibleIndex != -1) {
+      _scheduleSave(ReadingPosition(
+        pageIndex: scan.bestVisibleIndex,
+        pageOffsetRatio: 0.0,
+        anchorEdge: ReadingAnchorEdge.top,
+      ));
+    }
+  }
+
+  void _inspectTile(
+    int index,
+    GlobalKey? key,
+    RenderBox viewportBox,
+    double viewportHeight,
+    _TileScanResult scan,
+  ) {
+    if (key?.currentContext == null) return;
+    final renderBox = key!.currentContext!.findRenderObject() as RenderBox?;
+    if (renderBox == null || !renderBox.hasSize) return;
+
+    final pos = renderBox.localToGlobal(Offset.zero, ancestor: viewportBox);
+    final top = pos.dy;
+    final height = renderBox.size.height;
+    final bottom = top + height;
+
+    // 計算視窗內可見高度
+    if (bottom > 0 && top < viewportHeight) {
+      final visibleTop = top < 0 ? 0.0 : top;
+      final visibleBottom = bottom > viewportHeight ? viewportHeight : bottom;
+      final visibleArea = visibleBottom - visibleTop;
+      if (visibleArea > scan.maxVisibleArea) {
+        scan.maxVisibleArea = visibleArea;
+        scan.bestVisibleIndex = index;
+      }
+    }
+
+    // 計算頂部錨點（橫跨視窗頂緣的頁面，或最接近頂緣的下方頁面）
+    if (bottom > 0) {
+      if (top <= 0) {
+        if (scan.anchorIndex == null || top > scan.anchorTop) {
+          scan.anchorIndex = index;
+          scan.anchorTop = top;
+          scan.anchorHeight = height;
+        }
+      } else if (scan.fallbackTop == null || top < scan.fallbackTop!) {
+        scan.fallbackTop = top;
+        scan.fallbackTopIndex = index;
+        scan.fallbackTopHeight = height;
+      }
+    }
+  }
+
+  int _findClosestToCenter(RenderBox viewportBox, double viewportHeight) {
+    int closestIndex = -1;
+    double minCenterDist = double.infinity;
+    final viewportCenter = viewportHeight / 2;
+
+    for (final entry in activeKeys.entries) {
+      final key = entry.value;
+      if (key.currentContext == null) continue;
+      final renderBox = key.currentContext!.findRenderObject() as RenderBox?;
       if (renderBox == null || !renderBox.hasSize) continue;
 
-      final positionInViewport = renderBox.localToGlobal(Offset.zero, ancestor: viewportBox);
-      final top = positionInViewport.dy;
-      final bottom = top + renderBox.size.height;
-
-      // 1. Calculate visible height in viewport
-      if (bottom > 0 && top < viewportHeight) {
-        final visibleTop = top < 0 ? 0.0 : top;
-        final visibleBottom = bottom > viewportHeight ? viewportHeight : bottom;
-        final visibleArea = visibleBottom - visibleTop;
-
-        if (visibleArea > maxVisibleArea) {
-          maxVisibleArea = visibleArea;
-          bestVisibleIndex = i;
-        }
-      }
-
-      // 2. Calculate save anchor (item crossing top of viewport)
-      if (bottom > 0) {
-        if (top <= 0 && bottom > 0) {
-          anchorIndex = i;
-          anchorOffset = -top;
-        } else if (top > 0) {
-          if (bestTopCandidate == null || top < bestTopCandidate) {
-            bestTopCandidate = top;
-            bestTopCandidateIndex = i;
-          }
-        }
+      final pos = renderBox.localToGlobal(Offset.zero, ancestor: viewportBox);
+      final itemCenter = pos.dy + (renderBox.size.height / 2);
+      final dist = (itemCenter - viewportCenter).abs();
+      if (dist < minCenterDist) {
+        minCenterDist = dist;
+        closestIndex = entry.key;
       }
     }
-
-    // --- Pass 2: Global Fallback Search (Prevent Deadlock) ---
-    // If fast scrolling leaped outside local bounds, search all mounted tiles
-    if (bestVisibleIndex == -1) {
-      for (final entry in activeKeys.entries) {
-        final i = entry.key;
-        final key = entry.value;
-        if (key.currentContext == null) continue;
-
-        final renderBox = key.currentContext!.findRenderObject() as RenderBox?;
-        if (renderBox == null || !renderBox.hasSize) continue;
-
-        final positionInViewport = renderBox.localToGlobal(Offset.zero, ancestor: viewportBox);
-        final top = positionInViewport.dy;
-        final bottom = top + renderBox.size.height;
-
-        if (bottom > 0 && top < viewportHeight) {
-          final visibleTop = top < 0 ? 0.0 : top;
-          final visibleBottom = bottom > viewportHeight ? viewportHeight : bottom;
-          final visibleArea = visibleBottom - visibleTop;
-
-          if (visibleArea > maxVisibleArea) {
-            maxVisibleArea = visibleArea;
-            bestVisibleIndex = i;
-          }
-        }
-
-        if (bottom > 0 && anchorIndex == null) {
-          if (top <= 0 && bottom > 0) {
-            anchorIndex = i;
-            anchorOffset = -top;
-          } else if (top > 0) {
-            if (bestTopCandidate == null || top < bestTopCandidate) {
-              bestTopCandidate = top;
-              bestTopCandidateIndex = i;
-            }
-          }
-        }
-      }
-    }
-
-    // If still no item in visible area (rare fling gap), find the closest item to center
-    if (bestVisibleIndex == -1) {
-      double minCenterDist = double.infinity;
-      final viewportCenter = viewportHeight / 2;
-
-      for (final entry in activeKeys.entries) {
-        final i = entry.key;
-        final key = entry.value;
-        if (key.currentContext == null) continue;
-
-        final renderBox = key.currentContext!.findRenderObject() as RenderBox?;
-        if (renderBox == null || !renderBox.hasSize) continue;
-
-        final pos = renderBox.localToGlobal(Offset.zero, ancestor: viewportBox);
-        final itemCenter = pos.dy + (renderBox.size.height / 2);
-        final dist = (itemCenter - viewportCenter).abs();
-
-        if (dist < minCenterDist) {
-          minCenterDist = dist;
-          bestVisibleIndex = i;
-        }
-      }
-    }
-
-    if (bestVisibleIndex != -1) {
-      _updateVisibleIndex(bestVisibleIndex);
-    }
-
-    final finalAnchorIndex = anchorIndex ?? bestTopCandidateIndex ?? bestVisibleIndex;
-    if (finalAnchorIndex != -1) {
-      _scheduleSave(finalAnchorIndex, anchorIndex != null ? anchorOffset : 0.0);
-    }
+    return closestIndex;
   }
 
   void _updateVisibleIndex(int newIndex) {
     if (_currentVisibleIndex != newIndex) {
-      debugPrint('[ViewerScrollTracker] Visible page changed: $_currentVisibleIndex -> $newIndex');
+      debugPrint(
+          '[ViewerScrollTracker] Visible page changed: $_currentVisibleIndex -> $newIndex');
       _currentVisibleIndex = newIndex;
-      // Preloader gets notified IMMEDIATELY without debounce
       onVisibleIndexChanged(newIndex);
     }
   }
 
-  void _scheduleSave(int anchorIndex, double anchorOffset) {
-    _currentAnchorIndex = anchorIndex;
-    _currentAnchorOffset = anchorOffset;
+  void _scheduleSave(ReadingPosition position) {
+    _pendingPosition = position;
 
     _saveDebounceTimer?.cancel();
-    _saveDebounceTimer = Timer(saveDebounceDuration, () {
-      _flushSave();
-    });
+    _saveDebounceTimer = Timer(saveDebounceDuration, _flushSave);
   }
 
   void _flushSave() {
     if (_isDisposed) return;
-    final packed = (_currentAnchorIndex * 1000000) + _currentAnchorOffset.toInt();
-    if (packed != _lastSavedPacked) {
-      _lastSavedPacked = packed;
-      onSaveProgress(_currentAnchorIndex, _currentAnchorOffset);
+    if (_pendingPosition != _lastSavedPosition) {
+      _lastSavedPosition = _pendingPosition;
+      onSaveProgress(_pendingPosition);
     }
   }
 
-  /// Forces immediate persistence flush (e.g. when popping route or navigating away).
+  /// 立即寫入目前進度（例如切換章節或退出頁面時）
   void saveNow() {
     _saveDebounceTimer?.cancel();
     _flushSave();
   }
 
-  /// Release timer and resources.
+  /// 釋放資源並寫入最終進度
   void dispose() {
     if (_isDisposed) return;
     saveNow();

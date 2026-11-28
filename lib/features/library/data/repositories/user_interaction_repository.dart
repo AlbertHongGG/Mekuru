@@ -8,6 +8,7 @@ import 'package:mekuru/core/data/local/models/comic_metadata_entity.dart';
 import 'package:mekuru/core/data/local/models/favorite_entity.dart';
 import 'package:mekuru/core/data/local/models/history_entity.dart';
 import 'package:mekuru/core/data/local/local_storage_providers.dart';
+import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
 
 class UserInteractionRepository {
   final ILocalStorage<ComicMetadataEntity> _metadataBox;
@@ -41,7 +42,7 @@ class UserInteractionRepository {
       favoriteAt: favorite?.favoriteAt,
       lastReadChapterId: history?.lastReadChapterId,
       lastReadChapterTitle: history?.lastReadChapterTitle,
-      lastReadPageIndex: history?.lastReadPageIndex,
+      lastReadPosition: history?.lastReadPosition,
       lastReadChapterIndex: history?.lastReadChapterIndex,
       readAt: history?.updatedAt,
       readChapterIds: history?.readChapterIds ?? [],
@@ -213,7 +214,7 @@ class UserInteractionRepository {
     required IComicItem comic,
     required String chapterId,
     required String chapterTitle,
-    int? pageIndex,
+    ReadingPosition? position,
     int? chapterIndex,
   }) async {
     final id = _genId(providerId, comicId);
@@ -230,7 +231,7 @@ class UserInteractionRepository {
       comicId: comicId,
       lastReadChapterId: chapterId,
       lastReadChapterTitle: chapterTitle,
-      lastReadPageIndex: pageIndex ?? existingHistory?.lastReadPageIndex ?? 0,
+      lastReadPosition: position ?? existingHistory?.lastReadPosition ?? ReadingPosition.start(),
       updatedAt: DateTime.now(),
       readChapterIds: readChapterIds,
       lastReadChapterIndex: chapterIndex ?? existingHistory?.lastReadChapterIndex,

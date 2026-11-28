@@ -1,53 +1,72 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
 import 'package:mekuru/features/viewer/presentation/coordinators/viewer_scroll_tracker.dart';
 
 void main() {
-  testWidgets('ViewerScrollTracker respects top and bottom bounds', (WidgetTester tester) async {
+  testWidgets('ViewerScrollTracker tracks top, middle ratio, and bottom anchor',
+      (WidgetTester tester) async {
     final scrollController = ScrollController();
     final activeKeys = <int, GlobalKey>{};
     int visibleIndex = 0;
-    int savedAnchor = -1;
+    ReadingPosition? savedPosition;
 
     final tracker = ViewerScrollTracker(
       scrollController: scrollController,
       activeKeys: activeKeys,
       getTotalPages: () => 10,
       onVisibleIndexChanged: (idx) => visibleIndex = idx,
-      onSaveProgress: (anchor, offset) => savedAnchor = anchor,
+      onSaveProgress: (pos) => savedPosition = pos,
       saveDebounceDuration: const Duration(milliseconds: 50),
-      initialIndex: 0,
+      initialPosition: ReadingPosition.start(),
     );
 
-    // Build scrollable widget
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ListView.builder(
-            controller: scrollController,
-            itemCount: 10,
-            itemExtent: 500,
-            itemBuilder: (context, index) {
-              final key = activeKeys.putIfAbsent(index, () => GlobalKey());
-              return Container(key: key, color: index.isEven ? Colors.blue : Colors.red);
-            },
+          body: SizedBox(
+            height: 600,
+            child: ListView.builder(
+              controller: scrollController,
+              itemCount: 10,
+              itemExtent: 500,
+              itemBuilder: (context, index) {
+                final key = activeKeys.putIfAbsent(index, () => GlobalKey());
+                return Container(
+                  key: key,
+                  color: index.isEven ? Colors.blue : Colors.red,
+                );
+              },
+            ),
           ),
         ),
       ),
     );
 
-    // At top: pixels == 0
+    // 1. At top: pixels == 0
     tracker.onScroll();
     expect(visibleIndex, 0);
-
-    // Scroll near the end
-    scrollController.jumpTo(scrollController.position.maxScrollExtent);
-    tracker.onScroll();
-    expect(visibleIndex, 9); // edge lock sets to last page
-
     tracker.saveNow();
-    expect(savedAnchor, 9);
+    expect(savedPosition, ReadingPosition.start());
+
+    // 2. Scroll to middle of page 2 (2 * 500 + 250 = 1250)
+    scrollController.jumpTo(1250);
+    await tester.pump();
+    tracker.onScroll();
+    tracker.saveNow();
+    expect(savedPosition?.pageIndex, 2);
+    expect(savedPosition?.anchorEdge, ReadingAnchorEdge.top);
+    expect(savedPosition?.pageOffsetRatio, closeTo(0.5, 0.01));
+
+    // 3. Scroll to the very bottom -> must record ReadingAnchorEdge.bottom
+    scrollController.jumpTo(scrollController.position.maxScrollExtent);
+    await tester.pump();
+    tracker.onScroll();
+    expect(visibleIndex, 9);
+    tracker.saveNow();
+    expect(savedPosition, ReadingPosition.bottom(9));
 
     tracker.dispose();
+    scrollController.dispose();
   });
 }

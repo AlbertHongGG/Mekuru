@@ -11,7 +11,9 @@ _HistoryEntity _$HistoryEntityFromJson(Map<String, dynamic> json) =>
       comicId: json['comicId'] as String,
       lastReadChapterId: json['lastReadChapterId'] as String,
       lastReadChapterTitle: json['lastReadChapterTitle'] as String,
-      lastReadPageIndex: (json['lastReadPageIndex'] as num).toInt(),
+      lastReadPosition: ReadingPosition.fromJson(
+        json['lastReadPosition'] as Map<String, dynamic>,
+      ),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       readChapterIds:
           (json['readChapterIds'] as List<dynamic>?)
@@ -26,7 +28,7 @@ Map<String, dynamic> _$HistoryEntityToJson(_HistoryEntity instance) =>
       'comicId': instance.comicId,
       'lastReadChapterId': instance.lastReadChapterId,
       'lastReadChapterTitle': instance.lastReadChapterTitle,
-      'lastReadPageIndex': instance.lastReadPageIndex,
+      'lastReadPosition': instance.lastReadPosition,
       'updatedAt': instance.updatedAt.toIso8601String(),
       'readChapterIds': instance.readChapterIds,
       'lastReadChapterIndex': instance.lastReadChapterIndex,

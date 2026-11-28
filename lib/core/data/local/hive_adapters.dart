@@ -7,6 +7,7 @@ import 'package:mekuru/features/logger/domain/models/log_entry.dart';
 import 'package:mekuru/features/archive/domain/models/archive_task.dart';
 import 'package:mekuru/core/data/local/models/local_comic_entity.dart';
 import 'package:mekuru/core/data/local/models/local_chapter_entity.dart';
+import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
 
 class HiveAdapters {
   static void registerAll() {
@@ -114,26 +115,25 @@ class HistoryEntityAdapter extends TypeAdapter<HistoryEntity> {
     final comicId = reader.readString();
     final lastReadChapterId = reader.readString();
     final lastReadChapterTitle = reader.readString();
-    final lastReadPageIndex = reader.readInt();
+    final pageIndex = reader.readInt();
+    final pageOffsetRatio = reader.readDouble();
+    final anchorEdgeIndex = reader.readInt();
+    final anchorEdge = ReadingAnchorEdge.values[
+        anchorEdgeIndex.clamp(0, ReadingAnchorEdge.values.length - 1)];
     final updatedAt = DateTime.fromMillisecondsSinceEpoch(reader.readInt());
-
-    List<String> readChapterIds = [];
-    int? lastReadChapterIndex;
-    try {
-      readChapterIds = reader.readStringList();
-      final index = reader.readInt();
-      if (index != -1) {
-        lastReadChapterIndex = index;
-      }
-    } catch (_) {
-      // Backward compatibility for existing data
-    }
+    final readChapterIds = reader.readStringList();
+    final rawChapterIndex = reader.readInt();
+    final int? lastReadChapterIndex = rawChapterIndex != -1 ? rawChapterIndex : null;
 
     return HistoryEntity(
       comicId: comicId,
       lastReadChapterId: lastReadChapterId,
       lastReadChapterTitle: lastReadChapterTitle,
-      lastReadPageIndex: lastReadPageIndex,
+      lastReadPosition: ReadingPosition(
+        pageIndex: pageIndex,
+        pageOffsetRatio: pageOffsetRatio,
+        anchorEdge: anchorEdge,
+      ),
       updatedAt: updatedAt,
       readChapterIds: readChapterIds,
       lastReadChapterIndex: lastReadChapterIndex,
@@ -146,7 +146,9 @@ class HistoryEntityAdapter extends TypeAdapter<HistoryEntity> {
       ..writeString(obj.comicId)
       ..writeString(obj.lastReadChapterId)
       ..writeString(obj.lastReadChapterTitle)
-      ..writeInt(obj.lastReadPageIndex)
+      ..writeInt(obj.lastReadPosition.pageIndex)
+      ..writeDouble(obj.lastReadPosition.pageOffsetRatio)
+      ..writeInt(obj.lastReadPosition.anchorEdge.index)
       ..writeInt(obj.updatedAt.millisecondsSinceEpoch)
       ..writeStringList(obj.readChapterIds)
       ..writeInt(obj.lastReadChapterIndex ?? -1);

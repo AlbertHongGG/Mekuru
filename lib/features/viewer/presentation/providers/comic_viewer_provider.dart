@@ -1,17 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/data/providers/repository_providers.dart';
-import 'package:mekuru/features/library/data/repositories/user_interaction_repository.dart';
-import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
-import 'package:mekuru/features/comic/presentation/providers/comic_details_provider.dart';
 import 'package:mekuru/features/comic/domain/models/chapter_sequence.dart';
+import 'package:mekuru/features/comic/domain/models/comic_base.dart';
+import 'package:mekuru/features/comic/domain/models/page.dart';
+import 'package:mekuru/features/comic/presentation/providers/comic_details_provider.dart';
+import 'package:mekuru/features/library/data/repositories/user_interaction_repository.dart';
+import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
 
 class ComicViewerState {
   final bool isLoading;
   final List<ComicPage> pages;
   final String? error;
-  final int initialAnchorIndex;
-  final double initialAnchorOffset;
+  final ReadingPosition initialPosition;
   final String comicTitle;
   final String chapterTitle;
   final String? prevChapterId;
@@ -21,20 +22,18 @@ class ComicViewerState {
     this.isLoading = true,
     this.pages = const [],
     this.error,
-    this.initialAnchorIndex = 0,
-    this.initialAnchorOffset = 0.0,
+    ReadingPosition? initialPosition,
     this.comicTitle = '',
     this.chapterTitle = '載入中...',
     this.prevChapterId,
     this.nextChapterId,
-  });
+  }) : initialPosition = initialPosition ?? ReadingPosition.start();
 
   ComicViewerState copyWith({
     bool? isLoading,
     List<ComicPage>? pages,
     String? error,
-    int? initialAnchorIndex,
-    double? initialAnchorOffset,
+    ReadingPosition? initialPosition,
     String? comicTitle,
     String? chapterTitle,
     String? prevChapterId,
@@ -44,8 +43,7 @@ class ComicViewerState {
       isLoading: isLoading ?? this.isLoading,
       pages: pages ?? this.pages,
       error: error ?? this.error,
-      initialAnchorIndex: initialAnchorIndex ?? this.initialAnchorIndex,
-      initialAnchorOffset: initialAnchorOffset ?? this.initialAnchorOffset,
+      initialPosition: initialPosition ?? this.initialPosition,
       comicTitle: comicTitle ?? this.comicTitle,
       chapterTitle: chapterTitle ?? this.chapterTitle,
       prevChapterId: prevChapterId ?? this.prevChapterId,
@@ -54,15 +52,16 @@ class ComicViewerState {
   }
 }
 
-class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState, ({String providerId, String comicId, String chapterId})> {
+class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState,
+    ({String providerId, String comicId, String chapterId})> {
   UserInteractionRepository? _interactionRepo;
-  dynamic _comic;
+  IComicItem? _comic;
   String? _chapterTitle;
-
   int? _chronologicalIndex;
 
   @override
-  ComicViewerState build(({String providerId, String comicId, String chapterId}) arg) {
+  ComicViewerState build(
+      ({String providerId, String comicId, String chapterId}) arg) {
     Future.microtask(() => loadPages());
     return ComicViewerState();
   }
@@ -71,11 +70,13 @@ class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState, ({
     state = state.copyWith(isLoading: true, error: null);
     try {
       final repo = ref.read(comicRepositoryProvider);
-      final result = await repo.getChapterImages(arg.providerId, arg.comicId, arg.chapterId);
+      final result = await repo.getChapterImages(
+          arg.providerId, arg.comicId, arg.chapterId);
       final pages = result.getOrThrow();
 
       final interactionRepo = ref.read(userInteractionRepositoryProvider);
-      final detailsState = ref.read(comicDetailsProvider((providerId: arg.providerId, comicId: arg.comicId)));
+      final detailsState = ref.read(comicDetailsProvider(
+          (providerId: arg.providerId, comicId: arg.comicId)));
       final comic = detailsState.comic;
 
       final sequence = ChapterSequence(detailsState.chapters);
@@ -87,17 +88,16 @@ class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState, ({
       _chapterTitle = chapterTitle;
       _chronologicalIndex = sequence.getChronologicalIndex(arg.chapterId);
 
-      int initAnchorIndex = 0;
-      double initAnchorOffset = 0.0;
+      ReadingPosition initPosition = ReadingPosition.start();
       try {
         final interaction = await interactionRepo.getInteraction(
-          providerId: arg.providerId, 
-          comicId: arg.comicId
+          providerId: arg.providerId,
+          comicId: arg.comicId,
         );
-        if (interaction != null && interaction.lastReadChapterId == arg.chapterId) {
-          int packed = interaction.lastReadPageIndex ?? 0;
-          initAnchorIndex = packed ~/ 1000000;
-          initAnchorOffset = (packed % 1000000).toDouble();
+        if (interaction != null &&
+            interaction.lastReadChapterId == arg.chapterId &&
+            interaction.lastReadPosition != null) {
+          initPosition = interaction.lastReadPosition!.clampedTo(pages.length);
         }
       } catch (_) {}
 
@@ -107,8 +107,7 @@ class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState, ({
       state = state.copyWith(
         isLoading: false,
         pages: pages,
-        initialAnchorIndex: initAnchorIndex,
-        initialAnchorOffset: initAnchorOffset,
+        initialPosition: initPosition,
         comicTitle: comic?.title ?? '',
         chapterTitle: chapterTitle,
         prevChapterId: prevChapter?.id,
@@ -116,35 +115,32 @@ class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState, ({
       );
 
       if (comic != null) {
-        int packed = (initAnchorIndex * 1000000) + initAnchorOffset.toInt();
-        interactionRepo.markRead(
+        await interactionRepo.markRead(
           providerId: arg.providerId,
           comicId: arg.comicId,
           comic: comic,
           chapterId: arg.chapterId,
           chapterTitle: chapterTitle,
-          pageIndex: packed, 
+          position: initPosition,
           chapterIndex: _chronologicalIndex,
         );
       }
-      
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
       ref.read(notificationProvider.notifier).showError('讀取章節失敗: $e');
     }
   }
 
-  Future<void> updateProgress(int anchorIndex, double anchorOffset) async {
+  Future<void> updateProgress(ReadingPosition position) async {
     try {
       if (_interactionRepo != null && _comic != null && _chapterTitle != null) {
-        int packed = (anchorIndex * 1000000) + anchorOffset.toInt();
-        _interactionRepo!.markRead(
+        await _interactionRepo!.markRead(
           providerId: arg.providerId,
           comicId: arg.comicId,
-          comic: _comic,
+          comic: _comic!,
           chapterId: arg.chapterId,
           chapterTitle: _chapterTitle!,
-          pageIndex: packed,
+          position: position,
           chapterIndex: _chronologicalIndex,
         );
       }
@@ -152,6 +148,9 @@ class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState, ({
   }
 }
 
-final comicViewerProvider = NotifierProvider.autoDispose.family<ComicViewerNotifier, ComicViewerState, ({String providerId, String comicId, String chapterId})>(() {
+final comicViewerProvider = NotifierProvider.autoDispose.family<
+    ComicViewerNotifier,
+    ComicViewerState,
+    ({String providerId, String comicId, String chapterId})>(() {
   return ComicViewerNotifier();
 });

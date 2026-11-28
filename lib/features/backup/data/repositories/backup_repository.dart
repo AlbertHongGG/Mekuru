@@ -27,7 +27,7 @@ class BackupRepository {
     }
 
     return BackupArchive(
-      version: 1,
+      version: 2,
       exportedAt: DateTime.now(),
       metadataList: _metadataBox.getAll(),
       favoritesMap: favoritesMap,

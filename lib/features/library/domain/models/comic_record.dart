@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mekuru/features/comic/domain/models/comic_base.dart';
+import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
 
 part 'comic_record.freezed.dart';
 
@@ -16,7 +17,7 @@ abstract class ComicRecord with _$ComicRecord implements IComicItem {
     @Default(false) bool isFavorite,
     String? lastReadChapterId,
     String? lastReadChapterTitle,
-    int? lastReadPageIndex,
+    ReadingPosition? lastReadPosition,
     int? lastReadChapterIndex,
     required DateTime updatedAt,
     DateTime? sourceUpdatedAt,

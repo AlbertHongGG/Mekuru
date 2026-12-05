@@ -7,8 +7,10 @@ import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/comic/presentation/providers/comic_details_provider.dart';
 import 'package:mekuru/features/comic/presentation/widgets/chapter_list_bottom_sheet.dart';
 import 'package:mekuru/features/viewer/domain/services/viewer_preload_scheduler.dart';
+import 'package:mekuru/features/viewer/presentation/coordinators/viewer_gesture_coordinator.dart';
 import 'package:mekuru/features/viewer/presentation/providers/comic_viewer_provider.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/viewer_bottom_bar.dart';
+import 'package:mekuru/features/viewer/presentation/widgets/viewer_gesture_layer.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/viewer_top_bar.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/webtoon_viewport.dart';
 
@@ -35,6 +37,7 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
   final ValueNotifier<int> _currentIndexNotifier = ValueNotifier<int>(0);
   final WebtoonViewportController _viewportController =
       WebtoonViewportController();
+  late final ViewerGestureCoordinator _gestureCoordinator;
   late final ViewerPreloadScheduler _preloadScheduler;
   late final ComicViewerNotifier _notifier;
 
@@ -45,6 +48,7 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
         250 * 1024 * 1024; // 250MB
     PaintingBinding.instance.imageCache.maximumSize = 100;
 
+    _gestureCoordinator = ViewerGestureCoordinator(onToggleUI: _toggleUI);
     _preloadScheduler = ViewerPreloadScheduler();
 
     final arg = (
@@ -118,6 +122,7 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
   }
 
   void _navigateToChapter(String chapterId) {
+    _gestureCoordinator.reset();
     _viewportController.saveNow();
     _preloadScheduler.dispose();
     ComicImagePipeline.instance.resetSession();
@@ -157,11 +162,10 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // 全域手勢層：確保點擊圖片、留白、載入中或錯誤畫面都能切換導覽列
+          // 全域手勢層：區分慣性煞停與靜止點擊，並確保空白區、載入中與錯誤畫面皆可切換選單
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: _toggleUI,
+            child: ViewerGestureLayer(
+              coordinator: _gestureCoordinator,
               child: _buildReaderBody(state),
             ),
           ),
@@ -215,6 +219,7 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
       providerId: widget.providerId,
       initialPosition: state.initialPosition,
       controller: _viewportController,
+      onScrollBraked: _gestureCoordinator.onScrollBraked,
       onVisibleIndexChanged: (newIndex) {
         _currentIndexNotifier.value = newIndex;
         _preloadScheduler.updateWindow(currentIndex: newIndex);

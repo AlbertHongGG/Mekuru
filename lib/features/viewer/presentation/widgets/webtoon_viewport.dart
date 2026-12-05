@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
+import 'package:mekuru/features/viewer/presentation/coordinators/viewer_scroll_controller.dart';
 import 'package:mekuru/features/viewer/presentation/coordinators/viewer_scroll_tracker.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/viewer_image_tile.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/viewer_viewport_plan.dart';
@@ -41,6 +42,7 @@ class WebtoonViewport extends StatefulWidget {
   final ReadingPosition initialPosition;
   final void Function(int visibleIndex) onVisibleIndexChanged;
   final void Function(ReadingPosition position) onSaveProgress;
+  final VoidCallback? onScrollBraked;
   final WebtoonViewportController? controller;
   final Duration restoreTimeout;
   final WebtoonTileBuilder? tileBuilder;
@@ -52,6 +54,7 @@ class WebtoonViewport extends StatefulWidget {
     required this.initialPosition,
     required this.onVisibleIndexChanged,
     required this.onSaveProgress,
+    this.onScrollBraked,
     this.controller,
     this.restoreTimeout = const Duration(seconds: 4),
     this.tileBuilder,
@@ -67,7 +70,7 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
   final Map<int, double> _pageHeights = {};
 
   late ViewerViewportPlan _plan;
-  late ScrollController _scrollController;
+  late ViewerScrollController _scrollController;
   late ViewerScrollTracker _scrollTracker;
 
   bool _isRestoring = false;
@@ -82,7 +85,9 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
     );
     _isRestoring = _plan.needsDeferredOffsetJump;
 
-    _scrollController = ScrollController();
+    _scrollController = ViewerScrollController(
+      onScrollBraked: widget.onScrollBraked,
+    );
     _scrollTracker = ViewerScrollTracker(
       scrollController: _scrollController,
       activeKeys: _activeKeys,

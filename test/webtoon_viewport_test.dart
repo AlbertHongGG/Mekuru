@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
+import 'package:mekuru/features/viewer/presentation/coordinators/viewer_gesture_coordinator.dart';
+import 'package:mekuru/features/viewer/presentation/widgets/viewer_gesture_layer.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/webtoon_viewport.dart';
 
 void main() {
@@ -158,6 +160,7 @@ void main() {
       (WidgetTester tester) async {
     final pages = buildPages(1);
     int tapCount = 0;
+    final coordinator = ViewerGestureCoordinator(onToggleUI: () => tapCount++);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -165,13 +168,13 @@ void main() {
           body: SizedBox(
             width: 400,
             height: 600,
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => tapCount++,
+            child: ViewerGestureLayer(
+              coordinator: coordinator,
               child: WebtoonViewport(
                 pages: pages,
                 providerId: 'test',
                 initialPosition: ReadingPosition.start(),
+                onScrollBraked: coordinator.onScrollBraked,
                 onVisibleIndexChanged: (_) {},
                 onSaveProgress: (_) {},
                 tileBuilder: (context, index, itemKey, screenWidth,
@@ -195,5 +198,64 @@ void main() {
     await tester.tapAt(const Offset(200, 500));
     await tester.pump();
     expect(tapCount, 1);
+  });
+
+  testWidgets(
+      'tapping during ballistic fling brakes scroll without toggling UI, then next idle tap toggles UI',
+      (WidgetTester tester) async {
+    final pages = buildPages(10);
+    int toggleCount = 0;
+    final coordinator =
+        ViewerGestureCoordinator(onToggleUI: () => toggleCount++);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 600,
+            child: ViewerGestureLayer(
+              coordinator: coordinator,
+              child: WebtoonViewport(
+                pages: pages,
+                providerId: 'test',
+                initialPosition: ReadingPosition.start(),
+                onScrollBraked: coordinator.onScrollBraked,
+                onVisibleIndexChanged: (_) {},
+                onSaveProgress: (_) {},
+                tileBuilder: (context, index, itemKey, screenWidth,
+                    estimatedHeight, onResolved, onFailed) {
+                  onResolved(index, 500.0);
+                  return SizedBox(
+                    key: itemKey,
+                    width: screenWidth,
+                    height: 500.0,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Fling upward to start ballistic scrolling
+    await tester.fling(
+        find.byType(WebtoonViewport), const Offset(0, -300), 3000);
+    // Advance a couple frames so BallisticScrollActivity is actively running
+    await tester.pump(const Duration(milliseconds: 32));
+
+    // 2. Tap to brake the ballistic scroll
+    await tester.tapAt(const Offset(200, 300));
+    await tester.pumpAndSettle();
+
+    // Must NOT toggle UI on the brake tap
+    expect(toggleCount, 0);
+
+    // 3. Tap again while idle -> MUST toggle UI
+    await tester.tapAt(const Offset(200, 300));
+    await tester.pump();
+    expect(toggleCount, 1);
   });
 }

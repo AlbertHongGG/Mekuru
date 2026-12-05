@@ -3,9 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/app_confirm_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/app_multi_select_bottom_sheet.dart';
+import 'package:mekuru/core/widgets/app_sheet_action_tile.dart';
 import 'package:mekuru/core/widgets/app_sheet_container.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
+import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:mekuru/features/comic/presentation/widgets/chapter_list_bottom_sheet.dart';
+import 'package:mekuru/features/library/presentation/widgets/comic_quick_action_sheet.dart';
 
 void main() {
   TextStyle findTitleStyle(WidgetTester tester, String title) {
@@ -107,6 +110,44 @@ void main() {
       expect(find.byType(AppSheetContainer), findsOneWidget);
       final toolbarStyleB = findTitleStyle(tester, '篩選標籤');
       expect(toolbarStyleB, toolbarStyleA);
+    });
+
+    testWidgets(
+        'ComicQuickActionSheet renders context header and shared action tiles',
+        (tester) async {
+      bool viewedDetails = false;
+      bool removedFavorite = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ComicQuickActionSheet(
+              comic: const ComicCardData(
+                comicId: '123',
+                providerId: 'comicwf',
+                title: '測試漫畫標題',
+                tags: ['ComicWF', '11/25'],
+                progressLabel: '21/145',
+              ),
+              onViewDetails: () => viewedDetails = true,
+              onRemoveFavorite: () => removedFavorite = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(AppSheetContainer), findsOneWidget);
+      expect(find.byType(AppSheetActionTile), findsNWidgets(2));
+      expect(find.text('測試漫畫標題'), findsOneWidget);
+      expect(find.text('ComicWF · 11/25 · 21/145'), findsOneWidget);
+
+      await tester.tap(find.text('查看詳情'));
+      await tester.pump();
+      expect(viewedDetails, isTrue);
+
+      await tester.tap(find.text('從書庫移除 (取消最愛)'));
+      await tester.pump();
+      expect(removedFavorite, isTrue);
     });
   });
 }

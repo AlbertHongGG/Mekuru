@@ -12,7 +12,8 @@ enum AppSheetHeaderStyle {
 /// 全 App 唯一的 BottomSheet 外殼與標頭容器。
 /// 統一管理圓角、背景色、SafeArea、頂部拖曳條與兩級標題排版。
 class AppSheetContainer extends StatelessWidget {
-  final String title;
+  final String? title;
+  final Widget? customHeader;
   final AppSheetHeaderStyle headerStyle;
   final Widget? leading;
   final Widget? trailing;
@@ -22,14 +23,16 @@ class AppSheetContainer extends StatelessWidget {
 
   const AppSheetContainer({
     super.key,
-    required this.title,
+    this.title,
+    this.customHeader,
     this.headerStyle = AppSheetHeaderStyle.compact,
     this.leading,
     this.trailing,
     this.headerBottomSpacing = 16.0,
     this.expandChild = false,
     required this.child,
-  });
+  }) : assert(title != null || customHeader != null,
+            'Either title or customHeader must be provided');
 
   static Future<T?> show<T>({
     required BuildContext context,
@@ -107,8 +110,10 @@ class AppSheetContainer extends StatelessWidget {
             ),
           ),
         ),
-        // 統一標題列
-        if (hasSideControls)
+        // 統一標題列 / 自訂作品識別列
+        if (customHeader != null)
+          customHeader!
+        else if (hasSideControls)
           SizedBox(
             width: double.infinity,
             height: 40,
@@ -116,14 +121,14 @@ class AppSheetContainer extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 if (leading != null) Positioned(left: 0, child: leading!),
-                Text(title, style: _resolveTitleStyle(isDark)),
+                Text(title!, style: _resolveTitleStyle(isDark)),
                 if (trailing != null) Positioned(right: 0, child: trailing!),
               ],
             ),
           )
         else
           Center(
-            child: Text(title, style: _resolveTitleStyle(isDark)),
+            child: Text(title!, style: _resolveTitleStyle(isDark)),
           ),
         SizedBox(height: headerBottomSpacing),
         if (expandChild) Expanded(child: child) else child,

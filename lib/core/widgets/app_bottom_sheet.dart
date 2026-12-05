@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
+import 'package:mekuru/core/widgets/app_sheet_action_tile.dart';
 import 'package:mekuru/core/widgets/app_sheet_container.dart';
 
 class AppBottomSheetItemData<T> {
@@ -53,71 +54,24 @@ class AppBottomSheet<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryTextColor = isDark ? Colors.white54 : Colors.black54;
-
     return AppSheetContainer(
       title: title,
       headerStyle: AppSheetHeaderStyle.compact,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          ...items.map((item) {
-            final isSelected = selectedValue == item.value;
-            return InkWell(
-              onTap: () => onItemSelected(item.value),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: item.subtitle != null ? 16 : 10,
-                  horizontal: 8,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(item.leadingIcon,
-                          color: AppColors.primary, size: 20),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: isDark ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                          if (item.subtitle != null) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              item.subtitle!,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: secondaryTextColor,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    if (isSelected)
-                      const Icon(Icons.check_circle,
-                          color: AppColors.primary, size: 24),
-                  ],
-                ),
-              ),
-            );
-          }),
-        ],
+        children: items.map((item) {
+          final isSelected = selectedValue == item.value;
+          return AppSheetActionTile(
+            icon: item.leadingIcon,
+            title: item.title,
+            subtitle: item.subtitle,
+            trailing: isSelected
+                ? const Icon(Icons.check_circle,
+                    color: AppColors.primary, size: 24)
+                : null,
+            onTap: () => onItemSelected(item.value),
+          );
+        }).toList(),
       ),
     );
   }

@@ -24,7 +24,7 @@ class GuaziProvider extends BaseComicProvider {
 
     _apiClient = GuaziApiClient(_apiDio);
 
-    _imageDio = apiClient.createProviderDio('', providerId: _id);
+    _imageDio = apiClient.createImageDio();
     _imageDio.options.headers.addAll({
       "user-agent": "okhttp/4.7.2",
       "referer": GuaziInterceptor.baseUrl,

@@ -18,26 +18,48 @@ class MockCacheManager implements IComicCacheManager {
   String getCacheKey(String providerId, String url) => '$providerId:$url';
 
   @override
-  Future<bool> isCached(String providerId, String url) async {
+  Future<bool> isCached(
+    String providerId,
+    String url, {
+    CacheCategory category = CacheCategory.page,
+  }) async {
     return memoryStorage.containsKey(getCacheKey(providerId, url));
   }
 
   @override
-  Future<File?> getCachedFile(String providerId, String url) async => null;
+  Future<File?> getCachedFile(
+    String providerId,
+    String url, {
+    CacheCategory category = CacheCategory.page,
+  }) async =>
+      null;
 
   @override
-  Future<Uint8List?> getCachedBytes(String providerId, String url) async {
+  Future<Uint8List?> getCachedBytes(
+    String providerId,
+    String url, {
+    CacheCategory category = CacheCategory.page,
+  }) async {
     return memoryStorage[getCacheKey(providerId, url)];
   }
 
   @override
-  Future<File> putBytes(String providerId, String url, Uint8List bytes) async {
+  Future<File> putBytes(
+    String providerId,
+    String url,
+    Uint8List bytes, {
+    CacheCategory category = CacheCategory.page,
+  }) async {
     memoryStorage[getCacheKey(providerId, url)] = bytes;
     return File('');
   }
 
   @override
-  Future<void> remove(String providerId, String url) async {
+  Future<void> remove(
+    String providerId,
+    String url, {
+    CacheCategory category = CacheCategory.page,
+  }) async {
     memoryStorage.remove(getCacheKey(providerId, url));
   }
 
@@ -168,5 +190,23 @@ void main() {
     expect(freshBytes.length, 200);
     expect(mockProvider.fetchCallCount, 1);
     expect(mockCache.memoryStorage['mock_provider:$testUrl']?.length, 200);
+  });
+
+  test('recent bytes buffer avoids re-reading disk cache right after download', () async {
+    const testUrl = 'https://example.com/image_recent.jpg';
+    await pipeline.getImageBytes(provider: mockProvider, url: testUrl);
+
+    // Clear underlying mock disk storage to prove next call is served from memory buffer
+    mockCache.memoryStorage.clear();
+
+    final cachedBytes = await pipeline.getImageBytes(provider: mockProvider, url: testUrl);
+    expect(cachedBytes.length, 200);
+    expect(mockProvider.fetchCallCount, 1);
+  });
+
+  test('computeTargetDecodeWidth clamps to [480, 1440]', () {
+    expect(ComicImagePipeline.computeTargetDecodeWidth(300, 1.0), 480);
+    expect(ComicImagePipeline.computeTargetDecodeWidth(400, 2.5), 1000);
+    expect(ComicImagePipeline.computeTargetDecodeWidth(1000, 3.0), 1440);
   });
 }

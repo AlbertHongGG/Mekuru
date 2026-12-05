@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/cache/comic_image_pipeline.dart';
+import 'package:mekuru/core/data/providers/repository_providers.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/comic/presentation/providers/comic_details_provider.dart';
@@ -121,6 +122,32 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
     );
   }
 
+  Future<void> _preloadNextChapter(String nextChapterId) async {
+    try {
+      final repo = ref.read(comicRepositoryProvider);
+      final result = await repo.getChapterImages(
+        widget.providerId,
+        widget.comicId,
+        nextChapterId,
+      );
+      final nextPages = result.getOrThrow();
+      if (nextPages.isEmpty || !mounted) return;
+
+      final registry = ref.read(providerRegistryProvider);
+      final provider = registry.getProvider(widget.providerId);
+      final preloadCount = nextPages.length < 3 ? nextPages.length : 3;
+      for (int i = 0; i < preloadCount; i++) {
+        await ComicImagePipeline.instance.preloadImage(
+          provider: provider,
+          url: nextPages[i].imageUrl,
+          primeMemory: false,
+        );
+      }
+    } catch (e) {
+      debugPrint('[ComicViewerPage] Failed to preload next chapter: $e');
+    }
+  }
+
   void _navigateToChapter(String chapterId) {
     _gestureCoordinator.reset();
     _viewportController.saveNow();
@@ -148,10 +175,20 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
       try {
         final registry = ref.read(providerRegistryProvider);
         final provider = registry.getProvider(widget.providerId);
+        final mediaSize = MediaQuery.sizeOf(context);
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final targetDecodeWidth =
+            ComicImagePipeline.computeTargetDecodeWidth(mediaSize.width, dpr);
+
         _preloadScheduler.start(
           provider: provider,
           pages: state.pages,
           initialIndex: startIdx,
+          viewportHeight: mediaSize.height,
+          targetDecodeWidth: targetDecodeWidth,
+          onApproachChapterEnd: state.nextChapterId != null
+              ? () => _preloadNextChapter(state.nextChapterId!)
+              : null,
         );
       } catch (e) {
         debugPrint('[ComicViewerPage] Failed to start preloader: $e');
@@ -220,6 +257,7 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
       initialPosition: state.initialPosition,
       controller: _viewportController,
       onScrollBraked: _gestureCoordinator.onScrollBraked,
+      onPageHeightMeasured: _preloadScheduler.reportPageHeight,
       onVisibleIndexChanged: (newIndex) {
         _currentIndexNotifier.value = newIndex;
         _preloadScheduler.updateWindow(currentIndex: newIndex);

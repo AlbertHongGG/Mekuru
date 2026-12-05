@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:mekuru/core/data/local/hive_adapters.dart';
@@ -35,7 +36,26 @@ class DatabaseManager {
     await _safeOpenBox<LogEntry>(boxApiLogs);
     await _safeOpenBox<ArchiveTask>(boxArchiveTasks);
     await _safeOpenBox<LocalComicEntity>(boxArchiveComics);
-    
+
+    // 非阻塞清理已廢棄的舊版 Hive Box 殘留
+    unawaited(_cleanupObsoleteLegacyBoxes());
+  }
+
+  static Future<void> _cleanupObsoleteLegacyBoxes() async {
+    const obsoleteBoxes = [
+      'box_reading_history',
+      'box_comic_metadata',
+      'box_api_logs',
+      'box_archive_tasks',
+      'box_archive_comics',
+    ];
+    for (final name in obsoleteBoxes) {
+      try {
+        if (await Hive.boxExists(name)) {
+          await Hive.deleteBoxFromDisk(name);
+        }
+      } catch (_) {}
+    }
   }
 
 

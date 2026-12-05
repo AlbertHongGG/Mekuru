@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,13 +9,7 @@ import 'package:mekuru/core/cache/i_comic_cache_manager.dart';
 import 'package:mekuru/core/widgets/provider_image_provider.dart';
 import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 
-/// The authoritative pipeline for loading, deduplicating, caching, and priming comic images.
-///
-/// Features:
-/// 1. Shared In-Flight Futures: Zero duplicate network requests across UI and preloader.
-/// 2. Atomic disk cache writes.
-/// 3. Active Memory Priming Buffer: Keeps upcoming decoded images pinned in memory so
-///    that when they scroll into the viewport, they render in 0ms with NO placeholder flash.
+/// 漫畫影像載入、去重、快取與 GPU 記憶體預熱的權威管線。
 class ComicImagePipeline {
   static ComicImagePipeline? _instance;
 
@@ -23,58 +18,104 @@ class ComicImagePipeline {
     return _instance!;
   }
 
+  /// 依裝置邏輯寬度與像素密度計算統一的解碼寬度上限，確保預載與 UI 命中同一 ImageCache 鍵。
+  static int computeTargetDecodeWidth(
+      double logicalWidth, double devicePixelRatio) {
+    if (logicalWidth <= 0 || devicePixelRatio <= 0) return 1080;
+    return (logicalWidth * devicePixelRatio).round().clamp(480, 1440);
+  }
+
   final IComicCacheManager cacheManager;
 
-  /// Tracks active in-flight image downloads with cancellation shielding.
   final Map<String, _InFlightDownload> _inFlightDownloads = {};
 
-  /// Pinned memory cache stream completers to keep the upcoming images alive in GPU memory.
-  final Map<String, ImageStreamCompleterHandle> _pinnedMemoryHandles = {};
-  static const int _maxPinnedHandles = 8;
+  /// 短暫記憶體 bytes 緩衝，讓預載下載完的圖片直接進 GPU 解碼而無需重讀磁碟。
+  final LinkedHashMap<String, Uint8List> _recentBytesBuffer = LinkedHashMap();
+  static const int _maxRecentBytesEntries = 8;
+
+  /// 視窗感知的 GPU 記憶體 Pin 池
+  final Map<String, _PinnedMemoryEntry> _pinnedMemoryHandles = {};
+  static const int maxPinnedHandles = 12;
 
   ComicImagePipeline({IComicCacheManager? cacheManager})
       : cacheManager = cacheManager ?? ComicDiskCacheManager.instance;
 
-  String _buildKey(String providerId, String url) => '$providerId:$url';
+  String _buildKey(String providerId, String url, CacheCategory category) =>
+      '${category.name}:$providerId:$url';
 
-  /// Checks if an image is already cached on disk.
-  Future<bool> isCached({required String providerId, required String url}) {
-    return cacheManager.isCached(providerId, url);
+  @visibleForTesting
+  int get pinnedHandleCount => _pinnedMemoryHandles.length;
+
+  @visibleForTesting
+  bool hasPinnedHandle(
+    String providerId,
+    String url, {
+    CacheCategory category = CacheCategory.page,
+  }) =>
+      _pinnedMemoryHandles.containsKey(_buildKey(providerId, url, category));
+
+  void _putRecentBytes(String key, Uint8List bytes) {
+    _recentBytesBuffer.remove(key);
+    _recentBytesBuffer[key] = bytes;
+    while (_recentBytesBuffer.length > _maxRecentBytesEntries) {
+      _recentBytesBuffer.remove(_recentBytesBuffer.keys.first);
+    }
   }
 
-  /// Retrieves cached bytes if available, without hitting network.
-  Future<Uint8List?> getCachedBytes({required String providerId, required String url}) {
-    return cacheManager.getCachedBytes(providerId, url);
+  Future<bool> isCached({
+    required String providerId,
+    required String url,
+    CacheCategory category = CacheCategory.page,
+  }) {
+    final key = _buildKey(providerId, url, category);
+    if (_recentBytesBuffer.containsKey(key)) return Future.value(true);
+    return cacheManager.isCached(providerId, url, category: category);
   }
 
-  /// Whether a download for this image is currently active in the pipeline.
-  bool isInFlight({required String providerId, required String url}) {
-    return _inFlightDownloads.containsKey(_buildKey(providerId, url));
+  Future<Uint8List?> getCachedBytes({
+    required String providerId,
+    required String url,
+    CacheCategory category = CacheCategory.page,
+  }) {
+    final key = _buildKey(providerId, url, category);
+    final memBytes = _recentBytesBuffer[key];
+    if (memBytes != null) return Future.value(memBytes);
+    return cacheManager.getCachedBytes(providerId, url, category: category);
   }
 
-  /// Gets image bytes from cache, active in-flight request, or network.
-  ///
-  /// Incorporates Cancellation Shielding: Multiple subscribers (e.g., background preloader
-  /// and on-screen UI widget) can listen to the same download. If the background preloader
-  /// cancels its token, the underlying network request and any other subscribers (especially UI)
-  /// are NOT cancelled.
+  bool isInFlight({
+    required String providerId,
+    required String url,
+    CacheCategory category = CacheCategory.page,
+  }) {
+    return _inFlightDownloads.containsKey(_buildKey(providerId, url, category));
+  }
+
   Future<Uint8List> getImageBytes({
     required IComicProvider provider,
     required String url,
     CancelToken? cancelToken,
     bool forceNetwork = false,
+    CacheCategory category = CacheCategory.page,
   }) async {
-    final key = _buildKey(provider.providerId, url);
+    final key = _buildKey(provider.providerId, url, category);
 
-    // 1. Check disk cache first unless forced
     if (!forceNetwork) {
-      final cached = await cacheManager.getCachedBytes(provider.providerId, url);
+      final memBytes = _recentBytesBuffer[key];
+      if (memBytes != null && memBytes.length >= 100) {
+        return memBytes;
+      }
+
+      final cached = await cacheManager.getCachedBytes(
+        provider.providerId,
+        url,
+        category: category,
+      );
       if (cached != null && cached.length >= 100) {
         return cached;
       }
     }
 
-    // 2. Check if a request for this image is already in-flight
     var inFlight = _inFlightDownloads[key];
     if (inFlight != null) {
       debugPrint('[ComicImagePipeline] Reusing in-flight request for $url');
@@ -82,22 +123,23 @@ class ComicImagePipeline {
       return _awaitInFlight(inFlight, cancelToken, url);
     }
 
-    // 3. Launch single authoritative network request with shielded internal cancel token
     final internalToken = CancelToken();
     final future = _executeFetch(
       provider: provider,
       url: url,
       cancelToken: internalToken,
+      category: category,
     );
 
-    inFlight = _InFlightDownload(future: future, internalCancelToken: internalToken);
+    inFlight =
+        _InFlightDownload(future: future, internalCancelToken: internalToken);
     inFlight.registerSubscriber(cancelToken);
     _inFlightDownloads[key] = inFlight;
 
-    // Remove entry once the underlying download finishes or errors
-    future.whenComplete(() {
-      _inFlightDownloads.remove(key);
-    });
+    future.then(
+      (_) => _inFlightDownloads.remove(key),
+      onError: (_) => _inFlightDownloads.remove(key),
+    );
 
     return _awaitInFlight(inFlight, cancelToken, url);
   }
@@ -147,31 +189,38 @@ class ComicImagePipeline {
     required IComicProvider provider,
     required String url,
     CancelToken? cancelToken,
+    CacheCategory category = CacheCategory.page,
   }) async {
     final sw = Stopwatch()..start();
     final bytes = await provider.fetchImageBytes(url, cancelToken: cancelToken);
     sw.stop();
-    debugPrint('[ComicImagePipeline] Downloaded ${bytes.length} bytes in ${sw.elapsedMilliseconds}ms for $url');
+    debugPrint(
+        '[ComicImagePipeline] Downloaded ${bytes.length} bytes in ${sw.elapsedMilliseconds}ms for $url');
 
     if (bytes.length >= 100) {
-      try {
-        await cacheManager.putBytes(provider.providerId, url, bytes);
-      } catch (e) {
+      final key = _buildKey(provider.providerId, url, category);
+      _putRecentBytes(key, bytes);
+      // 下載與磁碟落盤解耦：不阻塞 UI 立即顯示
+      cacheManager
+          .putBytes(provider.providerId, url, bytes, category: category)
+          .then((_) {}, onError: (Object e) {
         debugPrint('[ComicImagePipeline] Failed to write cache for $url: $e');
-      }
+      });
     }
 
     return bytes;
   }
 
-  /// Purges corrupted disk cache for this image and refetches fresh bytes cleanly from the provider.
   Future<Uint8List> purgeAndRefetch({
     required IComicProvider provider,
     required String url,
+    CacheCategory category = CacheCategory.page,
   }) async {
-    debugPrint('[ComicImagePipeline] Purging corrupted cache and refetching fresh bytes for $url');
+    debugPrint(
+        '[ComicImagePipeline] Purging corrupted cache and refetching fresh bytes for $url');
+    _recentBytesBuffer.remove(_buildKey(provider.providerId, url, category));
     try {
-      await cacheManager.remove(provider.providerId, url);
+      await cacheManager.remove(provider.providerId, url, category: category);
     } catch (e) {
       debugPrint('[ComicImagePipeline] Failed to remove cache for $url: $e');
     }
@@ -180,38 +229,59 @@ class ComicImagePipeline {
       provider: provider,
       url: url,
       forceNetwork: true,
+      category: category,
     );
   }
 
-  /// Preloads an image into disk cache and optionally warms Flutter's memory cache.
   Future<void> preloadImage({
     required IComicProvider provider,
     required String url,
     CancelToken? cancelToken,
     bool primeMemory = false,
+    int? targetWidth,
+    int? pageIndex,
+    CacheCategory category = CacheCategory.page,
   }) async {
     final bytes = await getImageBytes(
       provider: provider,
       url: url,
       cancelToken: cancelToken,
+      category: category,
     );
 
     if (primeMemory && bytes.isNotEmpty) {
-      primeMemoryCache(provider: provider, url: url);
+      primeMemoryCache(
+        provider: provider,
+        url: url,
+        targetWidth: targetWidth,
+        pageIndex: pageIndex,
+        category: category,
+      );
     }
   }
 
-  /// Warms Flutter's in-memory image cache and keeps a handle alive
-  /// to guarantee the decoded texture is NOT evicted before the user reaches it.
   void primeMemoryCache({
     required IComicProvider provider,
     required String url,
+    int? targetWidth,
+    int? pageIndex,
+    CacheCategory category = CacheCategory.page,
   }) {
-    final key = _buildKey(provider.providerId, url);
-    if (_pinnedMemoryHandles.containsKey(key)) return;
+    final key = _buildKey(provider.providerId, url, category);
+    final existing = _pinnedMemoryHandles[key];
+    if (existing != null) {
+      if (pageIndex != null) existing.pageIndex = pageIndex;
+      return;
+    }
 
     try {
-      final imageProvider = ProviderImageProvider(url, provider, pipeline: this);
+      final imageProvider = ProviderImageProvider(
+        url,
+        provider,
+        targetWidth: targetWidth,
+        category: category,
+        pipeline: this,
+      );
       final stream = imageProvider.resolve(ImageConfiguration.empty);
 
       late final ImageStreamListener listener;
@@ -220,13 +290,12 @@ class ComicImagePipeline {
           try {
             if (stream.completer != null) {
               final handle = stream.completer!.keepAlive();
-              _pinnedMemoryHandles[key] = handle;
-
-              // Enforce maximum pinned handles (FIFO)
-              if (_pinnedMemoryHandles.length > _maxPinnedHandles) {
-                final oldestKey = _pinnedMemoryHandles.keys.first;
-                final oldHandle = _pinnedMemoryHandles.remove(oldestKey);
-                oldHandle?.dispose();
+              _pinnedMemoryHandles[key] = _PinnedMemoryEntry(
+                handle: handle,
+                pageIndex: pageIndex,
+              );
+              if (_pinnedMemoryHandles.length > maxPinnedHandles) {
+                evictPinnedHandlesOutside(pageIndex ?? 0);
               }
             }
           } catch (_) {}
@@ -242,26 +311,67 @@ class ComicImagePipeline {
     }
   }
 
-  /// Releases all pinned memory handles and clears session-scoped resources.
-  /// Call when navigating away from a chapter or disposing the comic viewer.
-  void resetSession() {
-    for (final handle in _pinnedMemoryHandles.values) {
+  /// 依目前閱讀頁碼進行視窗感知淘汰：優先釋放「已滑過的遠方舊頁」，保護前方即將閱讀的頁面。
+  void evictPinnedHandlesOutside(int currentIndex,
+      {int maxPinned = maxPinnedHandles}) {
+    if (_pinnedMemoryHandles.length <= maxPinned) return;
+
+    final entries = _pinnedMemoryHandles.entries.toList();
+    entries.sort((a, b) {
+      final idxA = a.value.pageIndex;
+      final idxB = b.value.pageIndex;
+
+      // 無頁碼資訊的優先淘汰
+      if (idxA == null && idxB == null) return 0;
+      if (idxA == null) return -1;
+      if (idxB == null) return 1;
+
+      final behindA = idxA < currentIndex;
+      final behindB = idxB < currentIndex;
+      // 已滑過的舊頁優先於前方頁面淘汰
+      if (behindA != behindB) return behindA ? -1 : 1;
+
+      // 同側則距離越遠越先淘汰
+      final distA = (idxA - currentIndex).abs();
+      final distB = (idxB - currentIndex).abs();
+      return distB.compareTo(distA);
+    });
+
+    final toRemoveCount = _pinnedMemoryHandles.length - maxPinned;
+    for (int i = 0; i < toRemoveCount; i++) {
+      final key = entries[i].key;
+      final entry = _pinnedMemoryHandles.remove(key);
       try {
-        handle.dispose();
+        entry?.handle.dispose();
+      } catch (_) {}
+    }
+  }
+
+  void resetSession() {
+    for (final entry in _pinnedMemoryHandles.values) {
+      try {
+        entry.handle.dispose();
       } catch (_) {}
     }
     _pinnedMemoryHandles.clear();
-    debugPrint('[ComicImagePipeline] Session reset: released all pinned memory handles.');
+    _recentBytesBuffer.clear();
+    debugPrint(
+        '[ComicImagePipeline] Session reset: released all pinned memory handles.');
   }
 
-  /// Clears in-flight task tracking and releases all pinned memory handles.
   void clear() {
     _inFlightDownloads.clear();
     resetSession();
   }
 }
 
-/// Helper structure managing subscribers and cancellation shielding for an in-flight download.
+class _PinnedMemoryEntry {
+  final ImageStreamCompleterHandle handle;
+  int? pageIndex;
+
+  _PinnedMemoryEntry({required this.handle, this.pageIndex});
+}
+
 class _InFlightDownload {
   final Future<Uint8List> future;
   final CancelToken internalCancelToken;
@@ -284,7 +394,6 @@ class _InFlightDownload {
 
   void _onSubscriberCancelled(CancelToken token) {
     _cancellableSubscribers.remove(token);
-    // If no one is waiting anymore, cancel the underlying network task
     if (_uncancellableSubscribers == 0 && _cancellableSubscribers.isEmpty) {
       if (!internalCancelToken.isCancelled) {
         internalCancelToken.cancel('All subscribers cancelled');

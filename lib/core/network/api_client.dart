@@ -36,10 +36,23 @@ class ApiClient {
     newDio.interceptors.add(ApiLogInterceptor(_ref, _appLoggerProvider, providerId: providerId));
     return newDio;
   }
+
+  /// 建立專用於下載二進位漫畫圖片的 Dio 實例（不掛載 ApiLogInterceptor 以免阻塞主執行緒）。
+  Dio createImageDio({
+    Duration connectTimeout = const Duration(seconds: 15),
+    Duration receiveTimeout = const Duration(seconds: 20),
+  }) {
+    return Dio(
+      BaseOptions(
+        connectTimeout: connectTimeout,
+        receiveTimeout: receiveTimeout,
+      ),
+    );
+  }
 }
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  final settings = ref.watch(settingsProvider);
+  ref.watch(settingsProvider);
   return ApiClient(
     '' /* Legacy serverUrl removed */,
     ref,

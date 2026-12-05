@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:extended_image/extended_image.dart';
+import 'package:mekuru/core/cache/i_comic_cache_manager.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 import 'package:mekuru/core/widgets/provider_image_provider.dart';
@@ -11,6 +12,8 @@ class ComicImage extends ConsumerWidget {
   final BoxFit fit;
   final double? width;
   final double? height;
+  final int? targetDecodeWidth;
+  final CacheCategory category;
   final Widget? Function(ExtendedImageState)? loadStateChanged;
 
   const ComicImage({
@@ -20,6 +23,8 @@ class ComicImage extends ConsumerWidget {
     this.fit = BoxFit.cover,
     this.width,
     this.height,
+    this.targetDecodeWidth,
+    this.category = CacheCategory.cover,
     this.loadStateChanged,
   });
 
@@ -38,7 +43,12 @@ class ComicImage extends ConsumerWidget {
 
     if (provider != null) {
       return ExtendedImage(
-        image: ProviderImageProvider(imageUrl, provider),
+        image: ProviderImageProvider(
+          imageUrl,
+          provider,
+          targetWidth: targetDecodeWidth,
+          category: category,
+        ),
         width: width,
         height: height,
         fit: fit,

@@ -42,6 +42,7 @@ class WebtoonViewport extends StatefulWidget {
   final ReadingPosition initialPosition;
   final void Function(int visibleIndex) onVisibleIndexChanged;
   final void Function(ReadingPosition position) onSaveProgress;
+  final void Function(int index, double height)? onPageHeightMeasured;
   final VoidCallback? onScrollBraked;
   final WebtoonViewportController? controller;
   final Duration restoreTimeout;
@@ -54,6 +55,7 @@ class WebtoonViewport extends StatefulWidget {
     required this.initialPosition,
     required this.onVisibleIndexChanged,
     required this.onSaveProgress,
+    this.onPageHeightMeasured,
     this.onScrollBraked,
     this.controller,
     this.restoreTimeout = const Duration(seconds: 4),
@@ -125,6 +127,7 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
     final prevHeight = _pageHeights[index];
     if (prevHeight != actualHeight) {
       _pageHeights[index] = actualHeight;
+      widget.onPageHeightMeasured?.call(index, actualHeight);
     }
 
     // 幾何邊界校正：若以 topAnchored 落在最後一頁，但最後一頁高度小於螢幕高度（且前面還有頁）
@@ -189,7 +192,7 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
         CustomScrollView(
           controller: _scrollController,
           // ignore: deprecated_member_use
-          cacheExtent: 800.0,
+          cacheExtent: 1800.0,
           physics: const ClampingScrollPhysics(),
           anchor: _plan.viewportAnchor,
           center: _plan.usesCenterSliver ? _centerKey : null,

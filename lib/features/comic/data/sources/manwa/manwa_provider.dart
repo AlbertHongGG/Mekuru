@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:mekuru/core/network/api_client.dart';
@@ -25,7 +26,7 @@ class ManwaProvider extends BaseComicProvider {
     _apiDio.interceptors.add(ManwaInterceptor());
     _apiClient = ManwaApiClient(_apiDio);
 
-    _imageDio = apiClient.createProviderDio('', providerId: _id);
+    _imageDio = apiClient.createImageDio();
     _imageDio.options.headers.addAll({
       'Referer': 'http://mseeowpm1.xyz',
       'User-Agent':
@@ -49,15 +50,13 @@ class ManwaProvider extends BaseComicProvider {
       options: Options(responseType: ResponseType.bytes),
       cancelToken: cancelToken,
     );
-    final encryptedBytes = Uint8List.fromList(response.data!);
-    final decryptedBytes = ManwaCrypto.decryptImageBytes(encryptedBytes);
-    
-    if (decryptedBytes != null) {
-      return decryptedBytes;
-    }
-    
-    // Fallback to original bytes in case it's not encrypted (e.g. standard file)
-    return encryptedBytes;
+    final raw = response.data!;
+    final encryptedBytes = raw is Uint8List ? raw : Uint8List.fromList(raw);
+    final decryptedBytes = await Isolate.run(
+      () => ManwaCrypto.decryptImageBytes(encryptedBytes),
+    );
+
+    return decryptedBytes ?? encryptedBytes;
   }
 
   @override

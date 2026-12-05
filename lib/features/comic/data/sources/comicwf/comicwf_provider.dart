@@ -56,7 +56,7 @@ class ComicWFProvider extends BaseComicProvider {
     
     _apiClient = ComicWFApiClient(_apiDio);
 
-    _imageDio = apiClient.createProviderDio('', providerId: _id);
+    _imageDio = apiClient.createImageDio();
     _imageDio.options.headers.addAll({
       'Referer': 'https://comicwf.com/',
     });

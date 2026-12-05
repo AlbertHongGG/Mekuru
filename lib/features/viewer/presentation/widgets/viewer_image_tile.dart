@@ -1,5 +1,7 @@
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
+import 'package:mekuru/core/cache/comic_image_pipeline.dart';
+import 'package:mekuru/core/cache/i_comic_cache_manager.dart';
 import 'package:mekuru/core/widgets/comic_image.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/webtoon_image_placeholder.dart';
 
@@ -32,6 +34,11 @@ class ViewerImageTile extends StatelessWidget {
     final placeholderHeight =
         estimatedHeight ?? (screenWidth > 0 ? screenWidth * 1.5 : 600.0);
 
+    final targetDecodeWidth = ComicImagePipeline.computeTargetDecodeWidth(
+      screenWidth,
+      MediaQuery.devicePixelRatioOf(context),
+    );
+
     return Container(
       key: itemKey,
       width: double.infinity,
@@ -40,6 +47,8 @@ class ViewerImageTile extends StatelessWidget {
         imageUrl: imageUrl,
         providerId: providerId,
         fit: BoxFit.fitWidth,
+        targetDecodeWidth: targetDecodeWidth,
+        category: CacheCategory.page,
         loadStateChanged: (ExtendedImageState imgState) {
           switch (imgState.extendedImageLoadState) {
             case LoadState.loading:

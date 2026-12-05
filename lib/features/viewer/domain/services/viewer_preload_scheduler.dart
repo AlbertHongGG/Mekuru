@@ -6,10 +6,10 @@ import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 
 enum PreloadPriority {
-  immediate, // 1-3 ahead - Download & Memory Prime with highest priority
-  high,      // 4-6 ahead - Download & Memory Prime
-  medium,    // 7-10 ahead - Disk Preload
-  low,       // 11-aheadCount ahead, 1-2 behind - Disk Preload
+  immediate, // 立即預載並預熱 GPU
+  high,      // 高優先預載並預熱 GPU
+  medium,    // 磁碟預載
+  low,       // 遠距磁碟預載與後方保留
 }
 
 class PreloadTask {
@@ -22,8 +22,11 @@ class PreloadTask {
   bool isExecutingSpeculative = false;
   bool isCompleted = false;
   bool isCancelled = false;
+  int retryCount = 0;
+  DateTime? retryAfter;
 
-  bool get isSpeculative => priority == PreloadPriority.medium || priority == PreloadPriority.low;
+  bool get isSpeculative =>
+      priority == PreloadPriority.medium || priority == PreloadPriority.low;
 
   PreloadTask({
     required this.index,
@@ -41,18 +44,11 @@ class PreloadTask {
   }
 }
 
-/// High-throughput, sliding-window preload scheduler with soft-cancellation and dual-tier channels.
-///
-/// Features:
-/// 1. Concurrency: 6 parallel connections for rapid forward buffering.
-/// 2. Dual-Tier Channel Allocation: Speculative background tasks (medium/low) are capped
-///    at [maxSpeculativeConcurrent] slots so that critical immediate/high pages (1-6 ahead)
-///    always have dedicated slots and zero head-of-line blocking.
-/// 3. Forward-focused: Focuses 100% of download slots on FUTURE pages (currentIndex + 1..15)
-///    without wasting slots on the current on-screen page (which the UI handles).
-/// 4. Disk-Cache Pre-check: Immediately marks cached pages as completed without consuming concurrency slots.
-/// 5. Soft-Cancellation: Protects in-flight downloads within [graceDistance].
-/// 6. Comprehensive telemetry logging for ADB diagnostics.
+/// 自適應滑動視窗預載排程器：
+/// 1. 雙軌併發通道（立即頁不受推測下載阻塞）。
+/// 2. 依實測頁高與視窗高度動態計算預熱 / 預載張數，同時適配短切片與超長圖。
+/// 3. 失敗自動指數退避重試（最多 2 次）。
+/// 4. 接近章節尾端自動觸發一次下一話背景預載。
 class ViewerPreloadScheduler {
   final ComicImagePipeline pipeline;
   final int maxConcurrent;
@@ -60,13 +56,22 @@ class ViewerPreloadScheduler {
   final int aheadCount;
   final int behindCount;
   final int graceDistance;
+  final int maxRetries;
+  final List<Duration> retryDelays;
 
   IComicProvider? _provider;
   List<ComicPage> _pages = const [];
   int _currentIndex = 0;
+  double _viewportHeight = 800.0;
+  int? _targetDecodeWidth;
+  Future<void> Function()? _onApproachChapterEnd;
+  bool _nextChapterPreloaded = false;
 
   final Map<int, PreloadTask> _activeTasks = {};
   final Set<int> _completedIndices = {};
+  final Map<int, double> _measuredHeights = {};
+  final List<Timer> _retryTimers = [];
+
   int _runningCount = 0;
   int _runningSpeculativeCount = 0;
   bool _isDisposed = false;
@@ -78,64 +83,123 @@ class ViewerPreloadScheduler {
     this.aheadCount = 15,
     this.behindCount = 2,
     this.graceDistance = 4,
+    this.maxRetries = 2,
+    this.retryDelays = const [
+      Duration(milliseconds: 600),
+      Duration(milliseconds: 1500),
+    ],
   }) : pipeline = pipeline ?? ComicImagePipeline.instance;
 
-  /// Starts or re-initializes the preload scheduler for the given chapter.
+  /// 目前依實測頁高計算出的 GPU 預熱張數（覆蓋前方約 3.5 屏，範圍 4～12 張）
+  int get currentPrimeAheadCount {
+    if (_measuredHeights.isEmpty || _viewportHeight <= 0) return 6;
+    final avgHeight = _averageMeasuredHeight;
+    if (avgHeight <= 0) return 6;
+    return ((_viewportHeight * 3.5) / avgHeight).ceil().clamp(4, 12);
+  }
+
+  /// 目前依實測頁高計算出的磁碟預載張數（覆蓋前方約 8 屏，範圍 10～24 張）
+  int get currentDiskAheadCount {
+    if (_measuredHeights.isEmpty || _viewportHeight <= 0) return aheadCount;
+    final avgHeight = _averageMeasuredHeight;
+    if (avgHeight <= 0) return aheadCount;
+    return ((_viewportHeight * 8.0) / avgHeight).ceil().clamp(10, 24);
+  }
+
+  double get _averageMeasuredHeight {
+    if (_measuredHeights.isEmpty) return 0;
+    double sum = 0;
+    for (final h in _measuredHeights.values) {
+      sum += h;
+    }
+    return sum / _measuredHeights.length;
+  }
+
+  /// 啟動或重新初始化章節預載排程器
   void start({
     required IComicProvider provider,
     required List<ComicPage> pages,
     required int initialIndex,
+    double viewportHeight = 800.0,
+    int? targetDecodeWidth,
+    Future<void> Function()? onApproachChapterEnd,
   }) {
     if (_isDisposed) return;
     _provider = provider;
     _pages = pages;
     _currentIndex = initialIndex;
+    _viewportHeight = viewportHeight > 0 ? viewportHeight : 800.0;
+    _targetDecodeWidth = targetDecodeWidth;
+    _onApproachChapterEnd = onApproachChapterEnd;
+    _nextChapterPreloaded = false;
 
-    debugPrint('[ViewerPreloadScheduler] Starting scheduler at index $initialIndex (total ${pages.length} pages, maxConcurrent: $maxConcurrent, aheadCount: $aheadCount)');
+    debugPrint(
+        '[ViewerPreloadScheduler] Starting scheduler at index $initialIndex (total ${pages.length} pages, maxConcurrent: $maxConcurrent)');
     updateWindow(currentIndex: initialIndex);
   }
 
-  /// Updates the reading sliding window centered at [currentIndex].
+  /// 回報已量測的頁面高度，供動態計算預熱與預載視窗大小
+  void reportPageHeight(int index, double height) {
+    if (_isDisposed || height <= 0) return;
+    final prevPrime = currentPrimeAheadCount;
+    _measuredHeights[index] = height;
+    if (currentPrimeAheadCount != prevPrime && _provider != null) {
+      updateWindow(currentIndex: _currentIndex);
+    }
+  }
+
+  /// 更新閱讀滑動視窗
   void updateWindow({required int currentIndex}) {
     if (_isDisposed || _provider == null || _pages.isEmpty) return;
     _currentIndex = currentIndex;
 
+    pipeline.evictPinnedHandlesOutside(currentIndex);
+
+    // 接近章節尾端（距離最後一頁 <= 4 頁）時，背景預載下一話
+    if (!_nextChapterPreloaded &&
+        _onApproachChapterEnd != null &&
+        currentIndex >= _pages.length - 5) {
+      _nextChapterPreloaded = true;
+      _onApproachChapterEnd!().catchError((Object e) {
+        debugPrint('[ViewerPreloadScheduler] Next chapter preload error: $e');
+      });
+    }
+
+    final primeAhead = currentPrimeAheadCount;
+    final diskAhead = currentDiskAheadCount;
+    final immediateEnd = (primeAhead / 2).ceil().clamp(2, 6);
+
     final targetIndices = <int, PreloadPriority>{};
 
-    // Forward preloading focuses on FUTURE pages (currentIndex + 1 onwards)
-    // 1. Immediate priority: Next 1-3 pages ahead
-    for (int i = 1; i <= 3; i++) {
+    for (int i = 1; i <= immediateEnd; i++) {
       final idx = currentIndex + i;
       if (idx < _pages.length) {
         targetIndices[idx] = PreloadPriority.immediate;
       }
     }
 
-    // 2. High priority: Next 4-6 pages ahead
-    for (int i = 4; i <= 6; i++) {
+    for (int i = immediateEnd + 1; i <= primeAhead; i++) {
       final idx = currentIndex + i;
       if (idx < _pages.length) {
         targetIndices[idx] = PreloadPriority.high;
       }
     }
 
-    // 3. Medium priority: Next 7-10 pages ahead
-    for (int i = 7; i <= 10; i++) {
+    final mediumEnd = (primeAhead + ((diskAhead - primeAhead) ~/ 2));
+    for (int i = primeAhead + 1; i <= mediumEnd; i++) {
       final idx = currentIndex + i;
       if (idx < _pages.length) {
         targetIndices[idx] = PreloadPriority.medium;
       }
     }
 
-    // 4. Low priority: Next 11-aheadCount ahead
-    for (int i = 11; i <= aheadCount; i++) {
+    for (int i = mediumEnd + 1; i <= diskAhead; i++) {
       final idx = currentIndex + i;
       if (idx < _pages.length) {
         targetIndices[idx] = PreloadPriority.low;
       }
     }
 
-    // 5. Low priority: Behind 1-behindCount pages
     for (int i = 1; i <= behindCount; i++) {
       final idx = currentIndex - i;
       if (idx >= 0) {
@@ -143,7 +207,7 @@ class ViewerPreloadScheduler {
       }
     }
 
-    // Evaluate active tasks: soft cancellation for tasks that scrolled far out of window
+    // 軟性取消超出視窗且超過寬限距離的任務
     final keysToRemove = <int>[];
     for (final entry in _activeTasks.entries) {
       final idx = entry.key;
@@ -151,27 +215,21 @@ class ViewerPreloadScheduler {
 
       if (!targetIndices.containsKey(idx)) {
         final distance = (idx - currentIndex).abs();
-
         if (task.isExecuting) {
-          // Soft Retention: If the task is already actively downloading and within graceDistance,
-          // DO NOT cancel it! Let it finish saving to cache so bandwidth is not thrown away.
           if (distance > graceDistance) {
             task.cancel();
             keysToRemove.add(idx);
           }
         } else {
-          // Pending non-executing task outside window: cancel and remove immediately
           task.cancel();
           keysToRemove.add(idx);
         }
       } else {
-        // Still in target window: update priority if it changed
         final oldPriority = task.priority;
         final newPriority = targetIndices[idx]!;
         if (oldPriority != newPriority) {
           task.priority = newPriority;
           if (task.isExecutingSpeculative && !task.isSpeculative) {
-            // Task promoted to immediate/high while executing: release speculative slot
             task.isExecutingSpeculative = false;
             _runningSpeculativeCount--;
           }
@@ -183,7 +241,6 @@ class ViewerPreloadScheduler {
       _activeTasks.remove(key);
     }
 
-    // Register new target tasks
     for (final entry in targetIndices.entries) {
       final idx = entry.key;
       final priority = entry.value;
@@ -191,16 +248,13 @@ class ViewerPreloadScheduler {
       if (_completedIndices.contains(idx)) continue;
       if (_activeTasks.containsKey(idx)) continue;
 
-      final url = _pages[idx].imageUrl;
-      final task = PreloadTask(
+      _activeTasks[idx] = PreloadTask(
         index: idx,
-        url: url,
+        url: _pages[idx].imageUrl,
         priority: priority,
       );
-      _activeTasks[idx] = task;
     }
 
-    // Trigger queue pump
     _pump();
   }
 
@@ -211,8 +265,8 @@ class ViewerPreloadScheduler {
       final nextTask = _getNextPendingTask();
       if (nextTask == null) break;
 
-      // Rate limit speculative background downloads to preserve bandwidth for immediate pages
-      if (nextTask.isSpeculative && _runningSpeculativeCount >= maxSpeculativeConcurrent) {
+      if (nextTask.isSpeculative &&
+          _runningSpeculativeCount >= maxSpeculativeConcurrent) {
         break;
       }
 
@@ -221,16 +275,17 @@ class ViewerPreloadScheduler {
   }
 
   PreloadTask? _getNextPendingTask() {
+    final now = DateTime.now();
     final pending = _activeTasks.values
-        .where((t) => !t.isExecuting && !t.isCompleted && !t.isCancelled)
+        .where((t) =>
+            !t.isExecuting &&
+            !t.isCompleted &&
+            !t.isCancelled &&
+            (t.retryAfter == null || !now.isBefore(t.retryAfter!)))
         .toList();
 
     if (pending.isEmpty) return null;
 
-    // Strict Multi-Criteria Sorting:
-    // 1. Priority index (immediate < high < medium < low)
-    // 2. Absolute distance from _currentIndex (closer first)
-    // 3. Ahead over behind (idx >= currentIndex preferred)
     pending.sort((a, b) {
       final pDiff = a.priority.index.compareTo(b.priority.index);
       if (pDiff != 0) return pDiff;
@@ -258,23 +313,25 @@ class ViewerPreloadScheduler {
 
     final provider = _provider;
     if (provider == null || _isDisposed) {
-      _runningCount--;
-      if (task.isExecutingSpeculative) {
-        task.isExecutingSpeculative = false;
-        _runningSpeculativeCount--;
-      }
-      task.isExecuting = false;
+      _releaseSlot(task);
       return;
     }
 
+    bool scheduledRetry = false;
     try {
-      final shouldPrime = (task.priority == PreloadPriority.immediate || task.priority == PreloadPriority.high);
+      final shouldPrime = task.priority == PreloadPriority.immediate ||
+          task.priority == PreloadPriority.high;
 
-      // Fast check: is this image already cached on disk?
-      final isCached = await pipeline.isCached(providerId: provider.providerId, url: task.url);
+      final isCached =
+          await pipeline.isCached(providerId: provider.providerId, url: task.url);
       if (isCached) {
         if (shouldPrime) {
-          pipeline.primeMemoryCache(provider: provider, url: task.url);
+          pipeline.primeMemoryCache(
+            provider: provider,
+            url: task.url,
+            targetWidth: _targetDecodeWidth,
+            pageIndex: task.index,
+          );
         }
         task.isCompleted = true;
         _completedIndices.add(task.index);
@@ -287,42 +344,70 @@ class ViewerPreloadScheduler {
         url: task.url,
         cancelToken: task.cancelToken,
         primeMemory: shouldPrime,
+        targetWidth: _targetDecodeWidth,
+        pageIndex: task.index,
       );
       sw.stop();
 
       task.isCompleted = true;
       _completedIndices.add(task.index);
-      debugPrint('[ViewerPreloadScheduler] Page ${task.index} preloaded in ${sw.elapsedMilliseconds}ms (${task.priority})');
+      debugPrint(
+          '[ViewerPreloadScheduler] Page ${task.index} preloaded in ${sw.elapsedMilliseconds}ms (${task.priority})');
     } catch (e) {
       if (e is DioException && CancelToken.isCancel(e)) {
-        // Expected cancellation, silence
+        // 預期內的取消
+      } else if (!_isDisposed &&
+          !task.isCancelled &&
+          task.retryCount < maxRetries) {
+        final delayIndex =
+            task.retryCount.clamp(0, retryDelays.length - 1);
+        final delay = retryDelays[delayIndex];
+        task.retryCount++;
+        task.retryAfter = DateTime.now().add(delay);
+        scheduledRetry = true;
+        debugPrint(
+            '[ViewerPreloadScheduler] Page ${task.index} failed ($e), scheduling retry #${task.retryCount} in ${delay.inMilliseconds}ms');
+        final timer = Timer(delay, () {
+          if (!_isDisposed) _pump();
+        });
+        _retryTimers.add(timer);
       } else {
-        debugPrint('[ViewerPreloadScheduler] Error preloading page ${task.index}: $e');
+        debugPrint(
+            '[ViewerPreloadScheduler] Error preloading page ${task.index}: $e');
       }
     } finally {
-      task.isExecuting = false;
-      if (task.isExecutingSpeculative) {
-        task.isExecutingSpeculative = false;
-        _runningSpeculativeCount--;
+      _releaseSlot(task);
+      if (!scheduledRetry) {
+        _activeTasks.remove(task.index);
       }
-      _runningCount--;
-      _activeTasks.remove(task.index);
       _pump();
     }
   }
 
-  /// Reset completed and active queues (e.g. on chapter reload).
+  void _releaseSlot(PreloadTask task) {
+    task.isExecuting = false;
+    if (task.isExecutingSpeculative) {
+      task.isExecutingSpeculative = false;
+      _runningSpeculativeCount--;
+    }
+    _runningCount--;
+  }
+
   void clear() {
+    for (final timer in _retryTimers) {
+      timer.cancel();
+    }
+    _retryTimers.clear();
     for (final task in _activeTasks.values) {
       task.cancel();
     }
     _activeTasks.clear();
     _completedIndices.clear();
+    _measuredHeights.clear();
     _runningCount = 0;
     _runningSpeculativeCount = 0;
   }
 
-  /// Clean up all tasks, cancel all in-flight requests, and release resources.
   void dispose() {
     _isDisposed = true;
     clear();

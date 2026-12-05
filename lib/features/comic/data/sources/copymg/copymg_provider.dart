@@ -28,7 +28,7 @@ class CopyMGProvider extends BaseComicProvider {
     
     _apiClient = CopyMGApiClient(_apiDio);
 
-    _imageDio = apiClient.createProviderDio('', providerId: _id);
+    _imageDio = apiClient.createImageDio();
     _imageDio.options.headers['User-Agent'] = 'COPY/3.0.9';
   }
 

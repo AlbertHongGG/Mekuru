@@ -18,7 +18,8 @@ abstract class BaseComicProvider implements IComicProvider {
       options: Options(responseType: ResponseType.bytes),
       cancelToken: cancelToken,
     );
-    return Uint8List.fromList(response.data!);
+    final data = response.data!;
+    return data is Uint8List ? data : Uint8List.fromList(data);
   }
 
   Future<Result<T, Failure>> handleApiCall<T>(Future<T> Function() apiCall) async {

@@ -19,26 +19,48 @@ class MockCacheManager implements IComicCacheManager {
   String getCacheKey(String providerId, String url) => '$providerId:$url';
 
   @override
-  Future<bool> isCached(String providerId, String url) async {
+  Future<bool> isCached(
+    String providerId,
+    String url, {
+    CacheCategory category = CacheCategory.page,
+  }) async {
     return memoryStorage.containsKey(getCacheKey(providerId, url));
   }
 
   @override
-  Future<File?> getCachedFile(String providerId, String url) async => null;
+  Future<File?> getCachedFile(
+    String providerId,
+    String url, {
+    CacheCategory category = CacheCategory.page,
+  }) async =>
+      null;
 
   @override
-  Future<Uint8List?> getCachedBytes(String providerId, String url) async {
+  Future<Uint8List?> getCachedBytes(
+    String providerId,
+    String url, {
+    CacheCategory category = CacheCategory.page,
+  }) async {
     return memoryStorage[getCacheKey(providerId, url)];
   }
 
   @override
-  Future<File> putBytes(String providerId, String url, Uint8List bytes) async {
+  Future<File> putBytes(
+    String providerId,
+    String url,
+    Uint8List bytes, {
+    CacheCategory category = CacheCategory.page,
+  }) async {
     memoryStorage[getCacheKey(providerId, url)] = bytes;
     return File('');
   }
 
   @override
-  Future<void> remove(String providerId, String url) async {
+  Future<void> remove(
+    String providerId,
+    String url, {
+    CacheCategory category = CacheCategory.page,
+  }) async {
     memoryStorage.remove(getCacheKey(providerId, url));
   }
 
@@ -171,4 +193,87 @@ void main() {
     // Because maxSpeculativeConcurrent is 3, p_10 must NOT be executing concurrently yet!
     expect(mockProvider.requestedUrls, isNot(contains('https://example.com/p_10.jpg')));
   });
+
+  test('Dynamic window adapts to short slices vs tall pages', () {
+    scheduler.start(
+      provider: mockProvider,
+      pages: samplePages,
+      initialIndex: 0,
+      viewportHeight: 800.0,
+    );
+
+    // Short slices (250px): 800 * 3.5 / 250 = 11.2 -> ceil = 12
+    scheduler.reportPageHeight(0, 250.0);
+    expect(scheduler.currentPrimeAheadCount, 12);
+    expect(scheduler.currentDiskAheadCount, 24);
+
+    // Very tall pages (2000px): 800 * 3.5 / 2000 = 1.4 -> clamped min 4
+    scheduler.reportPageHeight(0, 2000.0);
+    expect(scheduler.currentPrimeAheadCount, 4);
+    expect(scheduler.currentDiskAheadCount, 10);
+  });
+
+  test('Triggers onApproachChapterEnd once when nearing last pages', () async {
+    int nextChapterTriggerCount = 0;
+    scheduler.start(
+      provider: mockProvider,
+      pages: samplePages,
+      initialIndex: 10,
+      onApproachChapterEnd: () async {
+        nextChapterTriggerCount++;
+      },
+    );
+
+    expect(nextChapterTriggerCount, 0);
+
+    // Approach end (pages.length = 20, >= 15 triggers)
+    scheduler.updateWindow(currentIndex: 16);
+    scheduler.updateWindow(currentIndex: 17);
+    await Future.delayed(const Duration(milliseconds: 10));
+
+    expect(nextChapterTriggerCount, 1);
+  });
+
+  test('Retries transient failure with backoff and succeeds', () async {
+    int attemptsForP1 = 0;
+    final flakyProvider = _FlakyMockProvider(
+      onFetch: (url) {
+        if (url.endsWith('p_1.jpg')) {
+          attemptsForP1++;
+          if (attemptsForP1 == 1) {
+            throw Exception('Temporary network glitch');
+          }
+        }
+      },
+    );
+
+    final retryScheduler = ViewerPreloadScheduler(
+      pipeline: pipeline,
+      maxRetries: 2,
+      retryDelays: const [Duration(milliseconds: 30), Duration(milliseconds: 60)],
+    );
+
+    retryScheduler.start(
+      provider: flakyProvider,
+      pages: samplePages.take(3).toList(),
+      initialIndex: 0,
+    );
+
+    await Future.delayed(const Duration(milliseconds: 180));
+    expect(attemptsForP1, 2);
+    expect(mockCache.memoryStorage.containsKey('mock_provider:https://example.com/p_1.jpg'), isTrue);
+
+    retryScheduler.dispose();
+  });
+}
+
+class _FlakyMockProvider extends MockComicProvider {
+  final void Function(String url) onFetch;
+  _FlakyMockProvider({required this.onFetch});
+
+  @override
+  Future<Uint8List> fetchImageBytes(String url, {CancelToken? cancelToken}) async {
+    onFetch(url);
+    return super.fetchImageBytes(url, cancelToken: cancelToken);
+  }
 }

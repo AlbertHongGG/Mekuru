@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/widgets/immersive_scaffold.dart';
 import 'package:mekuru/core/widgets/premium_config_header.dart';
-import 'package:mekuru/core/widgets/swipe_to_obliterate_button.dart';
+import 'package:mekuru/core/widgets/app_confirm_bottom_sheet.dart';
 import 'package:mekuru/features/logger/presentation/providers/logger_provider.dart';
 import 'package:mekuru/features/logger/domain/models/log_entry.dart';
 
@@ -16,52 +16,13 @@ class SystemLogViewerScreen extends ConsumerStatefulWidget {
 
 class _SystemLogViewerScreenState extends ConsumerState<SystemLogViewerScreen> {
   void _showClearAllDrawer() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    showModalBottomSheet(
+    AppConfirmBottomSheet.show(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.only(left: 24, right: 24, top: 12, bottom: 48),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : Colors.black12,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Center(
-              child: Text(
-                'CLEAR SYSTEM LOGS',
-                style: TextStyle(
-                  fontFamily: 'Outfit',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2.0,
-                  color: isDark ? Colors.white54 : Colors.black54,
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-            SwipeToObliterateButton(
-              onConfirmed: () async {
-                await ref.read(systemLogsProvider.notifier).clearLogs();
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-            ),
-          ],
-        ),
-      ),
+      title: 'CLEAR SYSTEM LOGS',
+      onConfirmed: (ctx) async {
+        await ref.read(systemLogsProvider.notifier).clearLogs();
+        if (ctx.mounted) Navigator.pop(ctx);
+      },
     );
   }
 

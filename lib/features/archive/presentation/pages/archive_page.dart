@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mekuru/core/widgets/swipe_to_obliterate_button.dart';
+import 'package:mekuru/core/widgets/app_confirm_bottom_sheet.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
 import 'package:mekuru/features/archive/presentation/providers/archive_provider.dart';
@@ -368,60 +368,22 @@ class ArchivePage extends ConsumerWidget {
   }
   
   void _showDeleteBottomSheet(BuildContext context, WidgetRef ref, ArchiveTask task) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet(
+    AppConfirmBottomSheet.show(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.only(left: 24, right: 24, top: 12, bottom: 48),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : Colors.black12,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Center(
-              child: Text(
-                '刪除封存任務與漫畫',
-                style: TextStyle(
-                  fontFamily: 'Outfit',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2.0,
-                  color: isDark ? Colors.white54 : Colors.black54,
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-            SwipeToObliterateButton(
-              title: '滑動以刪除',
-              isLoading: false,
-              activeColor: Colors.redAccent,
-              onConfirmed: () async {
-                Navigator.pop(ctx);
-                final success = await ref.read(archiveProvider.notifier).deleteComic(task.providerId, task.comicId);
-                final notificationCtrl = ref.read(notificationProvider.notifier);
-                if (success) {
-                  notificationCtrl.showSuccess('已刪除任務與漫畫');
-                } else {
-                  notificationCtrl.showError('刪除失敗');
-                }
-              },
-            ),
-          ],
-        ),
-      ),
+      title: '刪除封存任務與漫畫',
+      confirmText: '滑動以刪除',
+      onConfirmed: (ctx) async {
+        Navigator.pop(ctx);
+        final success = await ref
+            .read(archiveProvider.notifier)
+            .deleteComic(task.providerId, task.comicId);
+        final notificationCtrl = ref.read(notificationProvider.notifier);
+        if (success) {
+          notificationCtrl.showSuccess('已刪除任務與漫畫');
+        } else {
+          notificationCtrl.showError('刪除失敗');
+        }
+      },
     );
   }
 }

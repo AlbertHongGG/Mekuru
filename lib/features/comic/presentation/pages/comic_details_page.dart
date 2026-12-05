@@ -13,7 +13,7 @@ import 'package:mekuru/core/widgets/expandable_text.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:mekuru/features/archive/presentation/widgets/backup_task_dialog.dart';
 import 'package:mekuru/features/archive/presentation/providers/backup_task_provider.dart';
-import 'package:mekuru/core/widgets/swipe_to_obliterate_button.dart';
+import 'package:mekuru/core/widgets/app_confirm_bottom_sheet.dart';
 
 class ComicDetailsPage extends ConsumerWidget {
   final String providerId;
@@ -25,40 +25,30 @@ class ComicDetailsPage extends ConsumerWidget {
     required this.comicId,
   });
 
-  void _showChapterList(BuildContext context, WidgetRef ref, ComicDetailsState state, ComicDetailsNotifier notifier) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet(
+  void _showChapterList(BuildContext context, WidgetRef ref,
+      ComicDetailsState state, ComicDetailsNotifier notifier) {
+    ChapterListBottomSheet.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
+      builder: (ctx) {
         return Consumer(
           builder: (context, ref, _) {
-            final bottomState = ref.watch(comicDetailsProvider((providerId: providerId, comicId: comicId)));
-            final bottomNotifier = ref.read(comicDetailsProvider((providerId: providerId, comicId: comicId)).notifier);
-            
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.7,
-              padding: const EdgeInsets.only(top: 24),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: SafeArea(
-                child: ChapterListBottomSheet(
-                  providerId: providerId,
-                  comicId: comicId,
-                  chapters: bottomState.displayChapters,
-                  lastReadChapterId: bottomState.interaction?.lastReadChapterId,
-                  readChapterIds: bottomState.interaction?.readChapterIds ?? [],
-                  isSortDescending: bottomState.isChapterSortDescending,
-                  onToggleSort: () => bottomNotifier.toggleChapterSort(),
-                  onChapterTap: (chapter) async {
-                    Navigator.pop(context);
-                    await context.push('/viewer/$providerId/$comicId/${chapter.id}');
-                  },
-                ),
-              ),
+            final bottomState = ref.watch(comicDetailsProvider(
+                (providerId: providerId, comicId: comicId)));
+            final bottomNotifier = ref.read(comicDetailsProvider(
+                (providerId: providerId, comicId: comicId)).notifier);
+
+            return ChapterListBottomSheet(
+              providerId: providerId,
+              comicId: comicId,
+              chapters: bottomState.displayChapters,
+              lastReadChapterId: bottomState.interaction?.lastReadChapterId,
+              readChapterIds: bottomState.interaction?.readChapterIds ?? [],
+              isSortDescending: bottomState.isChapterSortDescending,
+              onToggleSort: () => bottomNotifier.toggleChapterSort(),
+              onChapterTap: (chapter) async {
+                Navigator.pop(ctx);
+                await context.push('/viewer/$providerId/$comicId/${chapter.id}');
+              },
             );
           },
         );
@@ -565,57 +555,20 @@ class ComicDetailsPage extends ConsumerWidget {
   }
 
   void _showDeleteBottomSheet(BuildContext context, WidgetRef ref, String comicId) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet(
+    AppConfirmBottomSheet.show(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.only(left: 24, right: 24, top: 12, bottom: 48),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : Colors.black12,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Center(
-              child: Text(
-                '徹底刪除漫畫',
-                style: TextStyle(
-                  fontFamily: 'Outfit',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2.0,
-                  color: isDark ? Colors.white54 : Colors.black54,
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-            SwipeToObliterateButton(
-              title: '滑動以刪除',
-              isLoading: false,
-              activeColor: Colors.redAccent,
-              onConfirmed: () async {
-                Navigator.pop(ctx);
-                await ref.read(comicDetailsProvider((providerId: 'local', comicId: comicId)).notifier).confirmDeleteLocalComic();
-                if (context.mounted) {
-                  context.pop();
-                }
-              },
-            ),
-          ],
-        ),
-      ),
+      title: '徹底刪除漫畫',
+      confirmText: '滑動以刪除',
+      onConfirmed: (ctx) async {
+        Navigator.pop(ctx);
+        await ref
+            .read(comicDetailsProvider((providerId: 'local', comicId: comicId))
+                .notifier)
+            .confirmDeleteLocalComic();
+        if (context.mounted) {
+          context.pop();
+        }
+      },
     );
   }
 }

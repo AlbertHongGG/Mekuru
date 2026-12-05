@@ -75,12 +75,9 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
   }
 
   void _showChapterList() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet(
+    ChapterListBottomSheet.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
+      builder: (ctx) {
         return Consumer(
           builder: (context, ref, child) {
             final detailsArg =
@@ -88,33 +85,21 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
             final currentDetailsState =
                 ref.watch(comicDetailsProvider(detailsArg));
 
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.7,
-              padding: const EdgeInsets.only(top: 24),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: SafeArea(
-                child: ChapterListBottomSheet(
-                  providerId: widget.providerId,
-                  comicId: widget.comicId,
-                  chapters: currentDetailsState.displayChapters,
-                  lastReadChapterId: widget.chapterId,
-                  readChapterIds:
-                      currentDetailsState.interaction?.readChapterIds ?? [],
-                  isSortDescending:
-                      currentDetailsState.isChapterSortDescending,
-                  onToggleSort: () => ref
-                      .read(comicDetailsProvider(detailsArg).notifier)
-                      .toggleChapterSort(),
-                  onChapterTap: (chapter) {
-                    Navigator.pop(context);
-                    _navigateToChapter(chapter.id);
-                  },
-                ),
-              ),
+            return ChapterListBottomSheet(
+              providerId: widget.providerId,
+              comicId: widget.comicId,
+              chapters: currentDetailsState.displayChapters,
+              lastReadChapterId: widget.chapterId,
+              readChapterIds:
+                  currentDetailsState.interaction?.readChapterIds ?? [],
+              isSortDescending: currentDetailsState.isChapterSortDescending,
+              onToggleSort: () => ref
+                  .read(comicDetailsProvider(detailsArg).notifier)
+                  .toggleChapterSort(),
+              onChapterTap: (chapter) {
+                Navigator.pop(ctx);
+                _navigateToChapter(chapter.id);
+              },
             );
           },
         );

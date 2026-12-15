@@ -1,17 +1,20 @@
-import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
-import 'package:mekuru/core/cache/comic_image_pipeline.dart';
-import 'package:mekuru/core/cache/i_comic_cache_manager.dart';
-import 'package:mekuru/core/widgets/comic_image.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:mekuru/features/viewer/domain/services/viewer_image_session.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/webtoon_image_placeholder.dart';
 
-/// 純圖片渲染元件，負責顯示單頁漫畫並回報真實高度或載入失敗狀態。
-/// 不處理導覽列開關手勢（由外層閱讀區統一承接）。
-class ViewerImageTile extends StatelessWidget {
+enum _TileLoadState { loading, completed, failed }
+
+/// 純閱讀器圖片渲染元件，直接訂閱章節級 [ViewerPageImageLoader] 的 [ImageStreamCompleter]。
+///
+/// 特色：
+/// 1. 不經由 `ExtendedImage` / `ScrollAwareImageProvider`，預熱完成的頁面於首幀即同步渲染（0ms 零轉圈）。
+/// 2. 安全管理自身持有的 [ImageInfo] 參考計數，避免繪製中釋放或 GPU 記憶體洩漏。
+/// 3. 不處理導覽列開關手勢（由外層閱讀區統一承接）。
+class ViewerImageTile extends StatefulWidget {
   final Key? itemKey;
   final int index;
-  final String imageUrl;
-  final String providerId;
+  final ViewerPageImageLoader imageLoader;
   final double screenWidth;
   final double? estimatedHeight;
   final void Function(int index, double actualHeight)? onImageResolved;
@@ -21,8 +24,7 @@ class ViewerImageTile extends StatelessWidget {
     super.key,
     this.itemKey,
     required this.index,
-    required this.imageUrl,
-    required this.providerId,
+    required this.imageLoader,
     required this.screenWidth,
     this.estimatedHeight,
     this.onImageResolved,
@@ -30,66 +32,160 @@ class ViewerImageTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final placeholderHeight =
-        estimatedHeight ?? (screenWidth > 0 ? screenWidth * 1.5 : 600.0);
+  State<ViewerImageTile> createState() => _ViewerImageTileState();
+}
 
-    final targetDecodeWidth = ComicImagePipeline.computeTargetDecodeWidth(
-      screenWidth,
-      MediaQuery.devicePixelRatioOf(context),
+class _ViewerImageTileState extends State<ViewerImageTile> {
+  ImageStreamCompleter? _completer;
+  ImageStreamListener? _listener;
+  ImageInfo? _imageInfo;
+  _TileLoadState _loadState = _TileLoadState.loading;
+  bool _isSubscribing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribe(widget.imageLoader.watchPage(widget.index));
+  }
+
+  @override
+  void didUpdateWidget(covariant ViewerImageTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index ||
+        oldWidget.imageLoader != widget.imageLoader) {
+      _subscribe(widget.imageLoader.watchPage(widget.index));
+    }
+  }
+
+  void _subscribe(ImageStreamCompleter newCompleter) {
+    if (_completer == newCompleter && _listener != null) return;
+
+    _detachListener();
+    _replaceImageInfo(null);
+    _loadState = _TileLoadState.loading;
+    _completer = newCompleter;
+
+    final listener = ImageStreamListener(
+      _handleImage,
+      onError: _handleError,
     );
+    _listener = listener;
 
-    return Container(
-      key: itemKey,
-      width: double.infinity,
-      color: Colors.transparent,
-      child: ComicImage(
-        imageUrl: imageUrl,
-        providerId: providerId,
-        fit: BoxFit.fitWidth,
-        targetDecodeWidth: targetDecodeWidth,
-        category: CacheCategory.page,
-        loadStateChanged: (ExtendedImageState imgState) {
-          switch (imgState.extendedImageLoadState) {
-            case LoadState.loading:
-              return SizedBox(
-                height: placeholderHeight,
-                child: WebtoonImagePlaceholder(index: index),
-              );
+    _isSubscribing = true;
+    try {
+      newCompleter.addListener(listener);
+    } finally {
+      _isSubscribing = false;
+    }
+  }
 
-            case LoadState.completed:
-              final imgInfo = imgState.extendedImageInfo;
-              if (imgInfo != null && screenWidth > 0) {
-                final image = imgInfo.image;
-                final actualHeight =
-                    screenWidth * (image.height / image.width);
-                onImageResolved?.call(index, actualHeight);
-              }
-              return null;
+  void _detachListener() {
+    if (_completer != null && _listener != null) {
+      _completer!.removeListener(_listener!);
+    }
+    _completer = null;
+    _listener = null;
+  }
 
-            case LoadState.failed:
-              onImageFailed?.call(index);
-              return SizedBox(
-                height: placeholderHeight,
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.broken_image,
-                          color: Colors.white54, size: 48),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: () => imgState.reLoadImage(),
-                        child: const Text('點擊重新載入',
-                            style: TextStyle(color: Colors.white)),
-                      ),
-                    ],
+  void _handleImage(ImageInfo imageInfo, bool synchronousCall) {
+    _replaceImageInfo(imageInfo);
+    _loadState = _TileLoadState.completed;
+
+    if (widget.screenWidth > 0 && imageInfo.image.width > 0) {
+      final actualHeight =
+          widget.screenWidth * (imageInfo.image.height / imageInfo.image.width);
+      widget.onImageResolved?.call(widget.index, actualHeight);
+    }
+
+    if (!_isSubscribing && mounted) {
+      setState(() {});
+    }
+  }
+
+  void _handleError(Object exception, StackTrace? stackTrace) {
+    _replaceImageInfo(null);
+    _loadState = _TileLoadState.failed;
+    widget.onImageFailed?.call(widget.index);
+
+    if (!_isSubscribing && mounted) {
+      setState(() {});
+    }
+  }
+
+  void _handleRetry() {
+    _subscribe(widget.imageLoader.retryPage(widget.index));
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _replaceImageInfo(ImageInfo? nextInfo) {
+    final oldInfo = _imageInfo;
+    _imageInfo = nextInfo;
+    if (oldInfo != null) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        oldInfo.dispose();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _detachListener();
+    _imageInfo?.dispose();
+    _imageInfo = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholderHeight = widget.estimatedHeight ??
+        (widget.screenWidth > 0 ? widget.screenWidth * 1.5 : 600.0);
+
+    Widget child;
+    switch (_loadState) {
+      case _TileLoadState.loading:
+        child = SizedBox(
+          height: placeholderHeight,
+          child: WebtoonImagePlaceholder(index: widget.index),
+        );
+
+      case _TileLoadState.completed:
+        child = RawImage(
+          image: _imageInfo?.image,
+          scale: _imageInfo?.scale ?? 1.0,
+          fit: BoxFit.fitWidth,
+          width: double.infinity,
+          filterQuality: FilterQuality.low,
+        );
+
+      case _TileLoadState.failed:
+        child = SizedBox(
+          height: placeholderHeight,
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.broken_image, color: Colors.white54, size: 48),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: _handleRetry,
+                  child: const Text(
+                    '點擊重新載入',
+                    style: TextStyle(color: Colors.white),
                   ),
                 ),
-              );
-          }
-        },
-      ),
+              ],
+            ),
+          ),
+        );
+    }
+
+    return Container(
+      key: widget.itemKey,
+      width: double.infinity,
+      color: Colors.transparent,
+      child: child,
     );
   }
 }

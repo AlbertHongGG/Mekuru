@@ -5,7 +5,7 @@ import 'package:mekuru/core/cache/comic_image_pipeline.dart';
 import 'package:mekuru/core/cache/i_comic_cache_manager.dart';
 import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 
-/// 自訂 [ImageProvider]，將載入、快取去重與降採樣解碼委派給 [ComicImagePipeline]。
+/// 供封面與一般介面使用的自訂 [ImageProvider]，委派給 [ComicImagePipeline] 取得原始位元組並進行解碼。
 class ProviderImageProvider extends ImageProvider<ProviderImageProvider> {
   final String url;
   final IComicProvider provider;
@@ -13,18 +13,13 @@ class ProviderImageProvider extends ImageProvider<ProviderImageProvider> {
   final int? targetWidth;
   final CacheCategory category;
 
-  ProviderImageProvider(
+  const ProviderImageProvider(
     this.url,
     this.provider, {
+    required this.pipeline,
     this.targetWidth,
-    this.category = CacheCategory.page,
-    bool useCache = true,
-    IComicCacheManager? cacheManager,
-    ComicImagePipeline? pipeline,
-  }) : pipeline = pipeline ??
-            (cacheManager != null
-                ? ComicImagePipeline(cacheManager: cacheManager)
-                : ComicImagePipeline.instance);
+    this.category = CacheCategory.cover,
+  });
 
   @override
   Future<ProviderImageProvider> obtainKey(ImageConfiguration configuration) {
@@ -93,18 +88,4 @@ class ProviderImageProvider extends ImageProvider<ProviderImageProvider> {
   @override
   int get hashCode =>
       Object.hash(url, targetWidth, category, provider.providerId);
-
-  static Future<void> preload(
-    String url,
-    IComicProvider provider, {
-    ComicImagePipeline? pipeline,
-    int? targetWidth,
-  }) async {
-    final pipe = pipeline ?? ComicImagePipeline.instance;
-    await pipe.preloadImage(
-      provider: provider,
-      url: url,
-      targetWidth: targetWidth,
-    );
-  }
 }

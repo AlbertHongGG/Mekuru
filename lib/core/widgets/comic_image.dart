@@ -1,10 +1,11 @@
+import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:extended_image/extended_image.dart';
+import 'package:mekuru/core/cache/comic_image_pipeline.dart';
 import 'package:mekuru/core/cache/i_comic_cache_manager.dart';
-import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
-import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 import 'package:mekuru/core/widgets/provider_image_provider.dart';
+import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
+import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 
 class ComicImage extends ConsumerWidget {
   final String imageUrl;
@@ -31,21 +32,23 @@ class ComicImage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     IComicProvider? provider;
-    
+
     if (providerId != null) {
       try {
         final registry = ref.watch(providerRegistryProvider);
         provider = registry.getProvider(providerId!);
-      } catch (e) {
+      } catch (_) {
         // Fallback
       }
     }
 
     if (provider != null) {
+      final pipeline = ref.watch(comicImagePipelineProvider);
       return ExtendedImage(
         image: ProviderImageProvider(
           imageUrl,
           provider,
+          pipeline: pipeline,
           targetWidth: targetDecodeWidth,
           category: category,
         ),
@@ -57,7 +60,6 @@ class ComicImage extends ConsumerWidget {
       );
     }
 
-    // Fallback if provider is missing
     return ExtendedImage.network(
       imageUrl,
       width: width,
@@ -76,7 +78,7 @@ class ComicImage extends ConsumerWidget {
           child: CircularProgressIndicator(strokeWidth: 2),
         );
       case LoadState.completed:
-        return null; // Return null to display the image as usual
+        return null;
       case LoadState.failed:
         debugPrint('ComicImage Failed to load: $imageUrl');
         return const Center(

@@ -7,7 +7,7 @@ import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/comic/presentation/providers/comic_details_provider.dart';
 import 'package:mekuru/features/comic/presentation/widgets/chapter_list_bottom_sheet.dart';
-import 'package:mekuru/features/viewer/domain/services/viewer_preload_scheduler.dart';
+import 'package:mekuru/features/viewer/domain/services/viewer_image_session.dart';
 import 'package:mekuru/features/viewer/presentation/coordinators/viewer_gesture_coordinator.dart';
 import 'package:mekuru/features/viewer/presentation/providers/comic_viewer_provider.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/viewer_bottom_bar.dart';
@@ -33,24 +33,18 @@ class ComicViewerPage extends ConsumerStatefulWidget {
 
 class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
   bool _showUI = false;
-  bool _initialized = false;
 
   final ValueNotifier<int> _currentIndexNotifier = ValueNotifier<int>(0);
   final WebtoonViewportController _viewportController =
       WebtoonViewportController();
   late final ViewerGestureCoordinator _gestureCoordinator;
-  late final ViewerPreloadScheduler _preloadScheduler;
   late final ComicViewerNotifier _notifier;
+  ViewerImageSession? _imageSession;
 
   @override
   void initState() {
     super.initState();
-    PaintingBinding.instance.imageCache.maximumSizeBytes =
-        250 * 1024 * 1024; // 250MB
-    PaintingBinding.instance.imageCache.maximumSize = 100;
-
     _gestureCoordinator = ViewerGestureCoordinator(onToggleUI: _toggleUI);
-    _preloadScheduler = ViewerPreloadScheduler();
 
     final arg = (
       providerId: widget.providerId,
@@ -62,8 +56,8 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
 
   @override
   void dispose() {
-    _preloadScheduler.dispose();
-    ComicImagePipeline.instance.resetSession();
+    _imageSession?.dispose();
+    _imageSession = null;
     _currentIndexNotifier.dispose();
     super.dispose();
   }
@@ -120,12 +114,13 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
 
       final registry = ref.read(providerRegistryProvider);
       final provider = registry.getProvider(widget.providerId);
+      final pipeline = ref.read(comicImagePipelineProvider);
       final preloadCount = nextPages.length < 3 ? nextPages.length : 3;
       for (int i = 0; i < preloadCount; i++) {
-        await ComicImagePipeline.instance.preloadImage(
+        if (!mounted) return;
+        await pipeline.getImageBytes(
           provider: provider,
           url: nextPages[i].imageUrl,
-          primeMemory: false,
         );
       }
     } catch (e) {
@@ -136,10 +131,50 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
   void _navigateToChapter(String chapterId) {
     _gestureCoordinator.reset();
     _viewportController.saveNow();
-    _preloadScheduler.dispose();
-    ComicImagePipeline.instance.resetSession();
+    _imageSession?.dispose();
+    _imageSession = null;
     context.pushReplacement(
         '/viewer/${widget.providerId}/${widget.comicId}/$chapterId');
+  }
+
+  void _ensureImageSession(BuildContext context, ComicViewerState state) {
+    if (state.pages.isEmpty) return;
+
+    final mediaSize = MediaQuery.sizeOf(context);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final targetDecodeWidth =
+        ComicImagePipeline.computeTargetDecodeWidth(mediaSize.width, dpr);
+
+    if (_imageSession == null) {
+      final startIdx =
+          state.initialPosition.clampedTo(state.pages.length).pageIndex;
+      _currentIndexNotifier.value = startIdx;
+
+      try {
+        final registry = ref.read(providerRegistryProvider);
+        final provider = registry.getProvider(widget.providerId);
+        final pipeline = ref.read(comicImagePipelineProvider);
+
+        _imageSession = ViewerImageSession(
+          pipeline: pipeline,
+          provider: provider,
+          pages: state.pages,
+          initialIndex: startIdx,
+          viewportHeight: mediaSize.height,
+          targetDecodeWidth: targetDecodeWidth,
+          onApproachChapterEnd: state.nextChapterId != null
+              ? () => _preloadNextChapter(state.nextChapterId!)
+              : null,
+        );
+      } catch (e) {
+        debugPrint('[ComicViewerPage] Failed to start image session: $e');
+      }
+    } else {
+      _imageSession!.updateViewportMetrics(
+        viewportHeight: mediaSize.height,
+        targetDecodeWidth: targetDecodeWidth,
+      );
+    }
   }
 
   @override
@@ -151,34 +186,7 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
     );
     final state = ref.watch(comicViewerProvider(arg));
 
-    if (!_initialized && state.pages.isNotEmpty) {
-      _initialized = true;
-      final startIdx =
-          state.initialPosition.clampedTo(state.pages.length).pageIndex;
-      _currentIndexNotifier.value = startIdx;
-
-      try {
-        final registry = ref.read(providerRegistryProvider);
-        final provider = registry.getProvider(widget.providerId);
-        final mediaSize = MediaQuery.sizeOf(context);
-        final dpr = MediaQuery.devicePixelRatioOf(context);
-        final targetDecodeWidth =
-            ComicImagePipeline.computeTargetDecodeWidth(mediaSize.width, dpr);
-
-        _preloadScheduler.start(
-          provider: provider,
-          pages: state.pages,
-          initialIndex: startIdx,
-          viewportHeight: mediaSize.height,
-          targetDecodeWidth: targetDecodeWidth,
-          onApproachChapterEnd: state.nextChapterId != null
-              ? () => _preloadNextChapter(state.nextChapterId!)
-              : null,
-        );
-      } catch (e) {
-        debugPrint('[ComicViewerPage] Failed to start preloader: $e');
-      }
-    }
+    _ensureImageSession(context, state);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -236,16 +244,23 @@ class _ComicViewerPageState extends ConsumerState<ComicViewerPage> {
       );
     }
 
+    final session = _imageSession;
+    if (session == null) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+
     return WebtoonViewport(
       pages: state.pages,
-      providerId: widget.providerId,
+      imageLoader: session,
       initialPosition: state.initialPosition,
       controller: _viewportController,
       onScrollBraked: _gestureCoordinator.onScrollBraked,
-      onPageHeightMeasured: _preloadScheduler.reportPageHeight,
+      onPageHeightMeasured: session.reportPageHeight,
       onVisibleIndexChanged: (newIndex) {
         _currentIndexNotifier.value = newIndex;
-        _preloadScheduler.updateWindow(currentIndex: newIndex);
+        session.updateWindow(currentIndex: newIndex);
       },
       onSaveProgress: (position) {
         _notifier.updateProgress(position);

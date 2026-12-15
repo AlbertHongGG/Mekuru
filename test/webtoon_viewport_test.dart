@@ -1,9 +1,13 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
+import 'package:mekuru/features/viewer/domain/services/viewer_image_session.dart';
 import 'package:mekuru/features/viewer/presentation/coordinators/viewer_gesture_coordinator.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/viewer_gesture_layer.dart';
+import 'package:mekuru/features/viewer/presentation/widgets/viewer_image_tile.dart';
+import 'package:mekuru/features/viewer/presentation/widgets/webtoon_image_placeholder.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/webtoon_viewport.dart';
 
 void main() {
@@ -28,7 +32,6 @@ void main() {
             height: 600,
             child: WebtoonViewport(
               pages: pages,
-              providerId: 'test',
               initialPosition: ReadingPosition.bottom(4),
               onVisibleIndexChanged: (_) {},
               onSaveProgress: (_) {},
@@ -79,7 +82,6 @@ void main() {
             height: 600,
             child: WebtoonViewport(
               pages: pages,
-              providerId: 'test',
               // Simulates legacy/migrated position pointing to last page with top edge
               initialPosition: const ReadingPosition(
                 pageIndex: 4,
@@ -125,7 +127,6 @@ void main() {
             height: 600,
             child: WebtoonViewport(
               pages: pages,
-              providerId: 'test',
               initialPosition: const ReadingPosition(
                 pageIndex: 2,
                 pageOffsetRatio: 0.5,
@@ -172,7 +173,6 @@ void main() {
               coordinator: coordinator,
               child: WebtoonViewport(
                 pages: pages,
-                providerId: 'test',
                 initialPosition: ReadingPosition.start(),
                 onScrollBraked: coordinator.onScrollBraked,
                 onVisibleIndexChanged: (_) {},
@@ -218,7 +218,6 @@ void main() {
               coordinator: coordinator,
               child: WebtoonViewport(
                 pages: pages,
-                providerId: 'test',
                 initialPosition: ReadingPosition.start(),
                 onScrollBraked: coordinator.onScrollBraked,
                 onVisibleIndexChanged: (_) {},
@@ -258,4 +257,147 @@ void main() {
     await tester.pump();
     expect(toggleCount, 1);
   });
+
+  testWidgets(
+      'ViewerImageTile renders RawImage synchronously on first frame when pre-primed',
+      (WidgetTester tester) async {
+    final testImage = await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 100, 150),
+        Paint()..color = const Color(0xFFFFFFFF),
+      );
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(100, 150);
+      picture.dispose();
+      return image;
+    });
+    final completer = _ManualImageStreamCompleter()
+      ..emitImage(ImageInfo(image: testImage!, scale: 1.0));
+    final keepAlive = completer.keepAlive();
+
+    final loader = _FakePageImageLoader(
+      onWatch: (_) => completer,
+      onRetry: (_) => completer,
+      knownAspectRatio: 1.5,
+    );
+
+    double? measuredHeight;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 600,
+            child: ViewerImageTile(
+              index: 0,
+              imageLoader: loader,
+              screenWidth: 400,
+              onImageResolved: (_, h) => measuredHeight = h,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Must render RawImage immediately on the VERY FIRST frame with ZERO placeholder!
+    expect(find.byType(RawImage), findsOneWidget);
+    expect(find.byType(WebtoonImagePlaceholder), findsNothing);
+    expect(measuredHeight, closeTo(600.0, 0.1));
+
+    keepAlive.dispose();
+  });
+
+  testWidgets('ViewerImageTile displays retry UI on error and recovers on tap',
+      (WidgetTester tester) async {
+    final testImage = await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 100, 150),
+        Paint()..color = const Color(0xFFFFFFFF),
+      );
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(100, 150);
+      picture.dispose();
+      return image;
+    });
+    final failingCompleter = _ManualImageStreamCompleter();
+    final successCompleter = _ManualImageStreamCompleter()
+      ..emitImage(ImageInfo(image: testImage!, scale: 1.0));
+    final keepAlive = successCompleter.keepAlive();
+
+    int retryCount = 0;
+    final loader = _FakePageImageLoader(
+      onWatch: (_) => failingCompleter,
+      onRetry: (_) {
+        retryCount++;
+        return successCompleter;
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 600,
+            child: ViewerImageTile(
+              index: 0,
+              imageLoader: loader,
+              screenWidth: 400,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Initially loading placeholder is shown
+    expect(find.byType(WebtoonImagePlaceholder), findsOneWidget);
+
+    // Emit load error -> retry UI must appear
+    failingCompleter.emitError(Exception('Network error'));
+    await tester.pump();
+    expect(find.text('點擊重新載入'), findsOneWidget);
+
+    // Tap retry -> switches to successCompleter and renders RawImage immediately
+    await tester.tap(find.text('點擊重新載入'));
+    await tester.pump();
+
+    expect(retryCount, 1);
+    expect(find.byType(RawImage), findsOneWidget);
+
+    keepAlive.dispose();
+  });
+}
+
+class _ManualImageStreamCompleter extends ImageStreamCompleter {
+  void emitImage(ImageInfo info) => setImage(info);
+  void emitError(Object error) => reportError(
+        context: ErrorDescription('test image load error'),
+        exception: error,
+        silent: true,
+      );
+}
+
+class _FakePageImageLoader implements ViewerPageImageLoader {
+  final ImageStreamCompleter Function(int index) onWatch;
+  final ImageStreamCompleter Function(int index) onRetry;
+  final double? knownAspectRatio;
+
+  _FakePageImageLoader({
+    required this.onWatch,
+    required this.onRetry,
+    this.knownAspectRatio,
+  });
+
+  @override
+  ImageStreamCompleter watchPage(int index) => onWatch(index);
+
+  @override
+  ImageStreamCompleter retryPage(int index) => onRetry(index);
+
+  @override
+  double? getKnownAspectRatio(int index) => knownAspectRatio;
 }

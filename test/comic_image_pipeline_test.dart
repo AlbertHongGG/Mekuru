@@ -1,6 +1,8 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/cache/comic_image_pipeline.dart';
 import 'package:mekuru/core/cache/i_comic_cache_manager.dart';
 import 'package:mekuru/core/error/result.dart';
@@ -9,10 +11,10 @@ import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
-import 'dart:io';
 
 class MockCacheManager implements IComicCacheManager {
   final Map<String, Uint8List> memoryStorage = {};
+  Completer<void>? putBytesGate;
 
   @override
   String getCacheKey(String providerId, String url) => '$providerId:$url';
@@ -50,6 +52,9 @@ class MockCacheManager implements IComicCacheManager {
     Uint8List bytes, {
     CacheCategory category = CacheCategory.page,
   }) async {
+    if (putBytesGate != null) {
+      await putBytesGate!.future;
+    }
     memoryStorage[getCacheKey(providerId, url)] = bytes;
     return File('');
   }
@@ -96,15 +101,23 @@ class MockComicProvider implements IComicProvider {
   }
 
   @override
-  Future<Result<ComicDetail, Failure>> getComicDetail(String comicId) async => throw UnimplementedError();
+  Future<Result<ComicDetail, Failure>> getComicDetail(String comicId) async =>
+      throw UnimplementedError();
   @override
-  Future<Result<List<Chapter>, Failure>> getChapterList(String comicId, {bool isDescending = true}) async => throw UnimplementedError();
+  Future<Result<List<Chapter>, Failure>> getChapterList(String comicId) async =>
+      throw UnimplementedError();
   @override
-  Future<Result<List<ComicPage>, Failure>> getChapterImages(String comicId, String chapterId) async => throw UnimplementedError();
+  Future<Result<List<ComicPage>, Failure>> getChapterImages(
+          String comicId, String chapterId) async =>
+      throw UnimplementedError();
   @override
-  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(String keyword, int page) async => throw UnimplementedError();
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+          String keyword, int page) async =>
+      throw UnimplementedError();
   @override
-  Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(int page) async => throw UnimplementedError();
+  Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(
+          int page) async =>
+      throw UnimplementedError();
 }
 
 void main() {
@@ -118,90 +131,107 @@ void main() {
     pipeline = ComicImagePipeline(cacheManager: mockCache);
   });
 
-  test('ComicImagePipeline deduplicates concurrent in-flight requests for the same URL', () async {
+  test('deduplicates concurrent in-flight requests for the same URL', () async {
     const testUrl = 'https://example.com/image_1.jpg';
 
-    // Launch 5 simultaneous requests for the exact same URL
-    final futures = List.generate(5, (_) => pipeline.getImageBytes(provider: mockProvider, url: testUrl));
+    final futures = List.generate(
+        5, (_) => pipeline.getImageBytes(provider: mockProvider, url: testUrl));
     final results = await Future.wait(futures);
 
-    // Verify all received valid bytes
     for (final res in results) {
       expect(res.length, 200);
     }
 
-    // Verify network fetch was only called ONCE
     expect(mockProvider.fetchCallCount, 1);
-
-    // Verify it was stored in disk cache
+    await Future.delayed(Duration.zero);
     expect(mockCache.memoryStorage.containsKey('mock_provider:$testUrl'), isTrue);
   });
 
-  test('ComicImagePipeline serves directly from cache on subsequent calls without hitting provider', () async {
+  test('serves directly from cache on subsequent calls without hitting provider',
+      () async {
     const testUrl = 'https://example.com/image_cached.jpg';
-    mockCache.memoryStorage['mock_provider:$testUrl'] = Uint8List.fromList(List.filled(150, 9));
+    mockCache.memoryStorage['mock_provider:$testUrl'] =
+        Uint8List.fromList(List.filled(150, 9));
 
-    final bytes = await pipeline.getImageBytes(provider: mockProvider, url: testUrl);
+    final bytes =
+        await pipeline.getImageBytes(provider: mockProvider, url: testUrl);
 
     expect(bytes.length, 150);
-    expect(mockProvider.fetchCallCount, 0); // zero network requests
+    expect(mockProvider.fetchCallCount, 0);
   });
 
-  test('Cancellation Shielding: cancelling a preloader subscriber does NOT cancel active UI subscribers', () async {
+  test(
+      'Cancellation Shielding: cancelling a preloader subscriber does NOT cancel active UI subscribers',
+      () async {
     const testUrl = 'https://example.com/image_shield.jpg';
     final preloaderToken = CancelToken();
 
-    // 1. Preloader starts downloading image
     final preloaderFuture = pipeline.getImageBytes(
       provider: mockProvider,
       url: testUrl,
       cancelToken: preloaderToken,
     );
 
-    // 2. UI starts awaiting the exact same image with NO cancelToken
     final uiFuture = pipeline.getImageBytes(
       provider: mockProvider,
       url: testUrl,
       cancelToken: null,
     );
 
-    // 3. Preloader cancels its token mid-flight
     await Future.delayed(const Duration(milliseconds: 10));
     preloaderToken.cancel('Preloader moved away');
 
-    // 4. Preloader future must fail with cancellation
     expect(preloaderFuture, throwsA(isA<DioException>()));
 
-    // 5. UI future MUST succeed and receive valid bytes!
     final uiBytes = await uiFuture;
     expect(uiBytes.length, 200);
-
-    // 6. Disk cache was successfully populated
+    await Future.delayed(Duration.zero);
     expect(mockCache.memoryStorage.containsKey('mock_provider:$testUrl'), isTrue);
   });
 
-  test('purgeAndRefetch removes corrupted cache and fetches fresh bytes', () async {
+  test('purgeAndRefetch removes corrupted cache and fetches fresh bytes',
+      () async {
     const testUrl = 'https://example.com/image_corrupt.jpg';
-    // Seed corrupted bytes in cache
-    mockCache.memoryStorage['mock_provider:$testUrl'] = Uint8List.fromList([1, 2, 3]);
+    mockCache.memoryStorage['mock_provider:$testUrl'] =
+        Uint8List.fromList([1, 2, 3]);
 
-    final freshBytes = await pipeline.purgeAndRefetch(provider: mockProvider, url: testUrl);
+    final freshBytes =
+        await pipeline.purgeAndRefetch(provider: mockProvider, url: testUrl);
 
     expect(freshBytes.length, 200);
     expect(mockProvider.fetchCallCount, 1);
+    await Future.delayed(Duration.zero);
     expect(mockCache.memoryStorage['mock_provider:$testUrl']?.length, 200);
   });
 
-  test('recent bytes buffer avoids re-reading disk cache right after download', () async {
-    const testUrl = 'https://example.com/image_recent.jpg';
+  test(
+      'pendingDiskWrites serves bytes while disk write is in flight and releases memory once flushed',
+      () async {
+    const testUrl = 'https://example.com/image_pending.jpg';
+    final gate = Completer<void>();
+    mockCache.putBytesGate = gate;
+
     await pipeline.getImageBytes(provider: mockProvider, url: testUrl);
 
-    // Clear underlying mock disk storage to prove next call is served from memory buffer
-    mockCache.memoryStorage.clear();
+    // Disk write hasn't completed yet, so pendingDiskWrites holds the bytes
+    expect(pipeline.pendingDiskWriteCount, 1);
+    expect(mockCache.memoryStorage.containsKey('mock_provider:$testUrl'), isFalse);
 
-    final cachedBytes = await pipeline.getImageBytes(provider: mockProvider, url: testUrl);
-    expect(cachedBytes.length, 200);
+    // Immediate read & isCached hit pendingDiskWrites without re-downloading
+    expect(
+      await pipeline.isCached(providerId: mockProvider.providerId, url: testUrl),
+      isTrue,
+    );
+    final immediateBytes =
+        await pipeline.getImageBytes(provider: mockProvider, url: testUrl);
+    expect(immediateBytes.length, 200);
     expect(mockProvider.fetchCallCount, 1);
+
+    // Complete disk write -> pendingDiskWrites automatically releases memory
+    gate.complete();
+    await Future.delayed(Duration.zero);
+    expect(pipeline.pendingDiskWriteCount, 0);
+    expect(mockCache.memoryStorage.containsKey('mock_provider:$testUrl'), isTrue);
   });
 
   test('computeTargetDecodeWidth clamps to [480, 1440]', () {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
+import 'package:mekuru/features/viewer/domain/services/viewer_image_session.dart';
 import 'package:mekuru/features/viewer/presentation/coordinators/viewer_scroll_controller.dart';
 import 'package:mekuru/features/viewer/presentation/coordinators/viewer_scroll_tracker.dart';
 import 'package:mekuru/features/viewer/presentation/widgets/viewer_image_tile.dart';
@@ -38,7 +39,7 @@ typedef WebtoonTileBuilder = Widget Function(
 /// 封裝長條漫畫雙向錨點捲動容器、頁高快取與零死鎖進度恢復狀態機。
 class WebtoonViewport extends StatefulWidget {
   final List<ComicPage> pages;
-  final String providerId;
+  final ViewerPageImageLoader? imageLoader;
   final ReadingPosition initialPosition;
   final void Function(int visibleIndex) onVisibleIndexChanged;
   final void Function(ReadingPosition position) onSaveProgress;
@@ -51,7 +52,7 @@ class WebtoonViewport extends StatefulWidget {
   const WebtoonViewport({
     super.key,
     required this.pages,
-    required this.providerId,
+    this.imageLoader,
     required this.initialPosition,
     required this.onVisibleIndexChanged,
     required this.onSaveProgress,
@@ -60,7 +61,10 @@ class WebtoonViewport extends StatefulWidget {
     this.controller,
     this.restoreTimeout = const Duration(seconds: 4),
     this.tileBuilder,
-  });
+  }) : assert(
+          imageLoader != null || tileBuilder != null,
+          'Either imageLoader or tileBuilder must be provided.',
+        );
 
   @override
   State<WebtoonViewport> createState() => _WebtoonViewportState();
@@ -185,14 +189,14 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = MediaQuery.sizeOf(context).width;
 
     return Stack(
       children: [
         CustomScrollView(
           controller: _scrollController,
           // ignore: deprecated_member_use
-          cacheExtent: 1800.0,
+          cacheExtent: 800.0,
           physics: const ClampingScrollPhysics(),
           anchor: _plan.viewportAnchor,
           center: _plan.usesCenterSliver ? _centerKey : null,
@@ -234,7 +238,13 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
 
   Widget _buildTile(BuildContext context, int pageIdx, double screenWidth) {
     final itemKey = _activeKeys.putIfAbsent(pageIdx, () => GlobalKey());
-    final estimatedHeight = _pageHeights[pageIdx];
+    double? estimatedHeight = _pageHeights[pageIdx];
+    if (estimatedHeight == null && screenWidth > 0) {
+      final ratio = widget.imageLoader?.getKnownAspectRatio(pageIdx);
+      if (ratio != null && ratio > 0) {
+        estimatedHeight = screenWidth * ratio;
+      }
+    }
 
     if (widget.tileBuilder != null) {
       return KeyedSubtree(
@@ -255,8 +265,7 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
       key: ValueKey('page_$pageIdx'),
       itemKey: itemKey,
       index: pageIdx,
-      imageUrl: widget.pages[pageIdx].imageUrl,
-      providerId: widget.providerId,
+      imageLoader: widget.imageLoader!,
       screenWidth: screenWidth,
       estimatedHeight: estimatedHeight,
       onImageResolved: _handleImageResolved,

@@ -145,7 +145,7 @@ void main() {
       await tester.pump();
       expect(viewedDetails, isTrue);
 
-      await tester.tap(find.text('從書庫移除 (取消最愛)'));
+      await tester.tap(find.text('從書庫移除'));
       await tester.pump();
       expect(removedFavorite, isTrue);
     });

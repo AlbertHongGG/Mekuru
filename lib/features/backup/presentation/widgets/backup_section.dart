@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
-import 'package:mekuru/features/settings/presentation/widgets/settings_section.dart';
+import 'package:mekuru/core/widgets/app_section_card.dart';
 import 'package:mekuru/features/settings/presentation/widgets/settings_tile.dart';
 import 'package:mekuru/features/backup/presentation/providers/backup_provider.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
@@ -28,7 +28,7 @@ class BackupSection extends ConsumerWidget {
     final isImporting = backupState.status == BackupStatus.importing;
     final isLoading = isExporting || isImporting;
 
-    return SettingsSection(
+    return AppSectionCard(
       title: '資料備份與還原',
       children: [
         SettingsTile(

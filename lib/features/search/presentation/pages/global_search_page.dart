@@ -9,13 +9,18 @@ import 'package:mekuru/core/widgets/app_sheet_container.dart';
 import 'package:mekuru/core/widgets/app_toggle_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_footer.dart';
 import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
+import 'package:mekuru/core/widgets/immersive_scaffold.dart';
+import 'package:mekuru/core/widgets/premium_config_header.dart';
 import 'package:mekuru/core/widgets/provider_ui_meta.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/search/presentation/providers/global_search_provider.dart';
 import 'package:mekuru/features/search/presentation/providers/search_history_provider.dart';
 import 'package:mekuru/features/search/presentation/providers/search_source_preference_provider.dart';
+import 'package:mekuru/features/search/presentation/widgets/search_bar_card.dart';
+import 'package:mekuru/features/search/presentation/widgets/search_empty_state_card.dart';
+import 'package:mekuru/features/search/presentation/widgets/search_history_section.dart';
 
-/// 獨立全域搜尋分頁（單一聚合池子，與書庫／探索維持一致極簡設計語言）。
+/// 獨立全域搜尋分頁（方案一：編輯感精品卡片流 + 單樹平滑收合）。
 class GlobalSearchPage extends ConsumerStatefulWidget {
   const GlobalSearchPage({super.key});
 
@@ -54,6 +59,13 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
       _controller.selection = TextSelection.collapsed(offset: trimmed.length);
     }
     ref.read(globalSearchProvider.notifier).search(trimmed);
+  }
+
+  void _fillQuery(String term) {
+    _controller.text = term;
+    _controller.selection = TextSelection.collapsed(offset: term.length);
+    _focusNode.requestFocus();
+    setState(() {});
   }
 
   void _clearSearch() {
@@ -105,105 +117,41 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
     final state = ref.watch(globalSearchProvider);
     final notifier = ref.read(globalSearchProvider.notifier);
     final disabledIds = ref.watch(searchSourcePreferenceProvider);
+    final isIdle = state.isIdle;
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: _buildSearchField(context),
-        actions: [
-          _buildSourceFilterAction(context, state, disabledIds),
-          const SizedBox(width: 4),
-        ],
-      ),
+    return ImmersiveScaffold(
       body: Column(
         children: [
+          AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: isIdle
+                ? const PremiumConfigHeader(
+                    title: '全域搜尋',
+                    subtitle: 'GLOBAL SEARCH',
+                    padding: EdgeInsets.fromLTRB(24, 24, 24, 20),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          SearchBarCard(
+            controller: _controller,
+            focusNode: _focusNode,
+            compact: !isIdle,
+            hasSourceBadge:
+                state.hasFailedProviders || disabledIds.isNotEmpty,
+            hasSourceAlert: state.hasFailedProviders,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: _submitSearch,
+            onClear: _clearSearch,
+            onOpenSourceFilter: () => _openSourceFilterSheet(context),
+          ),
           _buildStatusIndicator(context, state, notifier),
           Expanded(
             child: _buildBody(context, state, notifier),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildSearchField(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fillColor = isDark
-        ? Colors.white.withValues(alpha: 0.08)
-        : Colors.black.withValues(alpha: 0.05);
-    final hintColor = isDark ? Colors.white38 : Colors.black38;
-    final iconColor = isDark ? Colors.white60 : Colors.black54;
-
-    return Container(
-      height: 42,
-      decoration: BoxDecoration(
-        color: fillColor,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: TextField(
-        key: const Key('global_search_input'),
-        controller: _controller,
-        focusNode: _focusNode,
-        textInputAction: TextInputAction.search,
-        cursorColor: AppColors.primary,
-        style: const TextStyle(fontSize: 15),
-        onChanged: (_) => setState(() {}),
-        onSubmitted: _submitSearch,
-        decoration: InputDecoration(
-          isDense: true,
-          border: InputBorder.none,
-          hintText: '搜尋漫畫...',
-          hintStyle: TextStyle(color: hintColor, fontSize: 15),
-          contentPadding: const EdgeInsets.symmetric(vertical: 11),
-          prefixIcon: Icon(Icons.search_rounded, color: iconColor, size: 20),
-          prefixIconConstraints: const BoxConstraints(
-            minWidth: 40,
-            minHeight: 40,
-          ),
-          suffixIcon: _controller.text.isNotEmpty
-              ? IconButton(
-                  key: const Key('global_search_clear_button'),
-                  icon: Icon(Icons.close_rounded, color: iconColor, size: 18),
-                  onPressed: _clearSearch,
-                )
-              : null,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSourceFilterAction(
-    BuildContext context,
-    GlobalSearchState state,
-    Set<String> disabledIds,
-  ) {
-    final hasBadge = state.hasFailedProviders || disabledIds.isNotEmpty;
-    final badgeColor =
-        state.hasFailedProviders ? Colors.redAccent : AppColors.primary;
-
-    return IconButton(
-      key: const Key('global_search_source_button'),
-      tooltip: '搜尋來源',
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Icon(Icons.filter_list_rounded),
-          if (hasBadge)
-            Positioned(
-              right: -2,
-              top: -2,
-              child: Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-        ],
-      ),
-      onPressed: () => _openSourceFilterSheet(context),
     );
   }
 
@@ -279,7 +227,7 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
     GlobalSearchNotifier notifier,
   ) {
     if (state.isIdle) {
-      return _buildIdleHistoryView(context);
+      return _buildIdleView();
     }
 
     if (state.isInitialLoading) {
@@ -347,103 +295,23 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
     );
   }
 
-  Widget _buildIdleHistoryView(BuildContext context) {
+  Widget _buildIdleView() {
     final history = ref.watch(searchHistoryProvider);
     final historyNotifier = ref.read(searchHistoryProvider.notifier);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    if (history.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.search_rounded,
-              size: 48,
-              color: isDark ? Colors.white24 : Colors.black26,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '搜尋漫畫',
-              style: TextStyle(
-                fontSize: 15,
-                color: isDark ? Colors.white54 : Colors.black45,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '最近搜尋',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white54 : Colors.black54,
-              ),
-            ),
-            IconButton(
-              onPressed: historyNotifier.clear,
-              tooltip: '清除紀錄',
-              icon: Icon(
-                Icons.delete_sweep_rounded,
-                size: 20,
-                color: isDark ? Colors.white54 : Colors.black54,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 10,
-          children: history.map((term) {
-            return GestureDetector(
-              onTap: () => _submitSearch(term),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 7, 10, 7),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white10
-                      : Colors.black.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isDark ? Colors.white24 : Colors.black12,
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      term,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white70 : Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    GestureDetector(
-                      onTap: () => historyNotifier.remove(term),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 14,
-                        color: isDark ? Colors.white38 : Colors.black38,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(growable: false),
-        ),
+        if (history.isEmpty)
+          const SearchEmptyStateCard()
+        else
+          SearchHistorySection(
+            history: history,
+            onSelect: _submitSearch,
+            onFill: _fillQuery,
+            onRemove: historyNotifier.remove,
+            onClearAll: historyNotifier.clear,
+          ),
       ],
     );
   }

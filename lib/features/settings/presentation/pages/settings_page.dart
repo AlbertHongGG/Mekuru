@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/routes/app_routes.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
+import 'package:mekuru/core/widgets/app_section_card.dart';
 import 'package:mekuru/core/widgets/app_switch.dart';
 import 'package:mekuru/core/widgets/immersive_scaffold.dart';
 import 'package:mekuru/core/widgets/premium_config_header.dart';
 import 'package:mekuru/features/backup/presentation/widgets/backup_section.dart';
 import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
 import 'package:mekuru/features/settings/presentation/widgets/archive_section.dart';
-import 'package:mekuru/features/settings/presentation/widgets/settings_section.dart';
 import 'package:mekuru/features/settings/presentation/widgets/settings_tile.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -28,7 +28,7 @@ class SettingsPage extends ConsumerWidget {
             title: '進階設定',
             subtitle: 'SYSTEM CONFIGURATION',
           ),
-          SettingsSection(
+          AppSectionCard(
             title: '系統',
             children: [
               SettingsTile(
@@ -47,7 +47,7 @@ class SettingsPage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          SettingsSection(
+          AppSectionCard(
             title: '日誌與效能',
             children: [
               SettingsTile(

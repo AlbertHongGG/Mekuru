@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
+import 'package:mekuru/core/theme/app_theme.dart';
 
 /// A foundational screen container that provides a consistent immersive experience.
-/// It encapsulates the Scaffold, standard background colors, and top SafeArea.
-/// This widget enforces the "Gesture-Only" minimalist navigation pattern by 
-/// explicitly avoiding AppBars and relying on the OS-level gesture navigation.
+/// It encapsulates the Scaffold, standard background colors, system overlay contrast,
+/// and top SafeArea.
 class ImmersiveScaffold extends StatelessWidget {
   final Widget body;
 
@@ -16,12 +17,18 @@ class ImmersiveScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final overlayStyle =
+        isDark ? AppTheme.darkOverlayStyle : AppTheme.lightOverlayStyle;
 
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-      body: SafeArea(
-        bottom: false,
-        child: body,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: Scaffold(
+        backgroundColor:
+            isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
+        body: SafeArea(
+          bottom: false,
+          child: body,
+        ),
       ),
     );
   }

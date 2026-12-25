@@ -19,6 +19,7 @@ import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
 import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 import 'package:mekuru/features/comic/domain/repositories/i_comic_repository.dart';
 import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
+import 'package:mekuru/features/search/data/repositories/search_history_repository.dart';
 import 'package:mekuru/features/search/presentation/pages/global_search_page.dart';
 
 class _MemStorage<T> implements ILocalStorage<T> {
@@ -130,7 +131,7 @@ class _FakeRepo implements IComicRepository {
       throw UnimplementedError();
 }
 
-Widget _buildTestApp(_FakeRepo repo) {
+Widget _buildTestApp(_FakeRepo repo, {_MemStorage<dynamic>? settingsBox}) {
   final registry = ProviderRegistry()
     ..register(
       _StubProvider(const ProviderDescriptor(id: 'comicwf', name: 'ComicWF')),
@@ -143,7 +144,7 @@ Widget _buildTestApp(_FakeRepo repo) {
     overrides: [
       comicRepositoryProvider.overrideWithValue(repo),
       providerRegistryProvider.overrideWithValue(registry),
-      settingsBoxProvider.overrideWithValue(_MemStorage<dynamic>()),
+      settingsBoxProvider.overrideWithValue(settingsBox ?? _MemStorage<dynamic>()),
       appLoggerProvider.overrideWithValue(_NoopLogger()),
       chineseConversionServiceProvider
           .overrideWithValue(_PassthroughChinese()),
@@ -200,18 +201,23 @@ void main() {
         };
 
       await tester.pumpWidget(_buildTestApp(repo));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
-      // Idle state visible (concise, zero fluff)
-      expect(find.text('搜尋漫畫'), findsOneWidget);
+      // Idle editorial home visible
+      expect(find.text('全域搜尋'), findsOneWidget);
+      expect(find.text('GLOBAL SEARCH'), findsOneWidget);
+      expect(find.text('輸入關鍵字開始搜尋'), findsOneWidget);
 
-      // Submit search
+      // Submit search -> header collapses smoothly
       await tester.enterText(
         find.byKey(const Key('global_search_input')),
         'Naruto',
       );
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
+
+      expect(find.text('GLOBAL SEARCH'), findsNothing);
 
       // Unified pool displays ComicWF card with provider badge + partial failure banner
       expect(find.text('Naruto'), findsWidgets);
@@ -249,6 +255,98 @@ void main() {
 
       expect(find.text('Naruto Shippuuden'), findsNothing);
       expect(find.text('ComicWF'), findsOneWidget);
+    });
+
+    testWidgets(
+        'supports editorial history card: fill, tap to search, swipe delete, collapse/expand, and clear all',
+        (tester) async {
+      tester.view.physicalSize = const Size(420, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final searchedKeywords = <String>[];
+      final repo = _FakeRepo()
+        ..onSearch = (providerId, keyword, page) async {
+          searchedKeywords.add(keyword);
+          return Success(PaginatedResult(
+            items: [
+              ComicSearchResult(
+                providerId: providerId,
+                comicId: '${providerId}_1',
+                title: keyword,
+                coverUrl: '',
+              ),
+            ],
+            page: page,
+            hasNext: false,
+          ));
+        };
+
+      final settingsBox = _MemStorage<dynamic>();
+      await settingsBox.put(SearchHistoryRepository.storageKey, [
+        '進擊的巨人',
+        '骷髏',
+        '海賊王',
+        '死神',
+        '火影忍者',
+        '獵人',
+        '鬼滅之刃',
+      ]);
+
+      await tester.pumpWidget(_buildTestApp(repo, settingsBox: settingsBox));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Shows collapsed 5 items + expand toggle
+      expect(find.text('最近搜尋'), findsOneWidget);
+      expect(find.text('進擊的巨人'), findsOneWidget);
+      expect(find.text('獵人'), findsNothing);
+      expect(find.text('顯示更多 (2)'), findsOneWidget);
+
+      // Expand to see remaining items
+      await tester.tap(find.byKey(const Key('search_history_toggle_expand')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('獵人'), findsOneWidget);
+      expect(find.text('鬼滅之刃'), findsOneWidget);
+      expect(find.text('收合'), findsOneWidget);
+
+      // Tapping fill button populates input without triggering search
+      await tester.tap(find.byKey(const ValueKey('history_fill_骷髏')));
+      await tester.pump(const Duration(milliseconds: 300));
+      final textField =
+          tester.widget<TextField>(find.byKey(const Key('global_search_input')));
+      expect(textField.controller?.text, '骷髏');
+      expect(searchedKeywords, isEmpty);
+
+      // Swipe left removes single history item
+      await tester.drag(
+        find.byKey(const ValueKey('dismiss_鬼滅之刃')),
+        const Offset(-400, 0),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('鬼滅之刃'), findsNothing);
+
+      // Tapping history row triggers immediate search
+      await tester.tap(find.text('海賊王'));
+      await tester.pumpAndSettle();
+      expect(searchedKeywords, contains('海賊王'));
+      expect(find.text('GLOBAL SEARCH'), findsNothing);
+
+      // Clear search returns to idle history view
+      await tester.tap(find.byKey(const Key('global_search_clear_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('最近搜尋'), findsOneWidget);
+
+      // Clear all history shows empty state card
+      await tester.tap(find.byKey(const Key('search_history_clear_all')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('最近搜尋'), findsNothing);
+      expect(find.text('輸入關鍵字開始搜尋'), findsOneWidget);
     });
   });
 }

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
-import 'package:mekuru/features/settings/presentation/widgets/settings_section.dart';
+import 'package:mekuru/core/widgets/app_section_card.dart';
 import 'package:mekuru/features/settings/presentation/widgets/settings_tile.dart';
 import 'package:mekuru/features/archive/domain/services/archive_backup_service.dart';
 import 'package:mekuru/features/archive/presentation/providers/backup_task_provider.dart';
@@ -14,7 +14,7 @@ class ArchiveSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SettingsSection(
+    return AppSectionCard(
       title: '封存與本地書庫',
       children: [
         SettingsTile(

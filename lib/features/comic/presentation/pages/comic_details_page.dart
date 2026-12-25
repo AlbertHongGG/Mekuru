@@ -16,6 +16,7 @@ import 'package:mekuru/features/archive/presentation/providers/archive_coordinat
 import 'package:mekuru/features/archive/presentation/widgets/archive_transfer_dialog.dart';
 import 'package:mekuru/features/comic/presentation/providers/comic_details_provider.dart';
 import 'package:mekuru/features/comic/presentation/widgets/chapter_list_bottom_sheet.dart';
+import 'package:mekuru/features/comic/presentation/widgets/local_comic_manage_sheet.dart';
 
 class ComicDetailsPage extends ConsumerWidget {
   final String providerId;
@@ -155,6 +156,24 @@ class ComicDetailsPage extends ConsumerWidget {
                 elevation: 0,
                 pinned: true,
                 automaticallyImplyLeading: false,
+                leading: isLocal
+                    ? _buildActionButton(
+                        icon: Icons.more_horiz_rounded,
+                        padding: const EdgeInsets.only(
+                          left: 12.0,
+                          right: 4.0,
+                          top: 8.0,
+                          bottom: 8.0,
+                        ),
+                        onPressed: () => LocalComicManageSheet.show(
+                          context: context,
+                          onExport: () =>
+                              _exportLocalComic(context, ref, notifier),
+                          onDelete: () =>
+                              _showDeleteBottomSheet(context, ref, comicId),
+                        ),
+                      )
+                    : null,
                 actions: [
                   if (isLocal)
                     _buildActionButton(
@@ -218,35 +237,6 @@ class ComicDetailsPage extends ConsumerWidget {
                         );
                       },
                     ),
-                  if (isLocal)
-                    _buildActionButton(
-                      icon: Icons.ios_share_rounded,
-                      onPressed: () async {
-                        final selectedDirectory =
-                            await FilePicker.getDirectoryPath(
-                          dialogTitle: '選擇匯出資料夾',
-                        );
-                        if (selectedDirectory == null || !context.mounted) {
-                          return;
-                        }
-                        final notificationCtrl =
-                            ref.read(notificationProvider.notifier);
-                        final result = await runWithArchiveTransferDialog(
-                          context: context,
-                          initialMessage: '準備匯出漫畫...',
-                          task: (onProgress) => notifier.exportLocalComic(
-                            selectedDirectory,
-                            onProgress: onProgress,
-                          ),
-                        );
-                        if (!context.mounted) return;
-                        result.fold(
-                          (_) => notificationCtrl.showSuccess('漫畫匯出完成'),
-                          (failure) => notificationCtrl
-                              .showError('匯出漫畫失敗: ${failure.message}'),
-                        );
-                      },
-                    ),
                   _buildActionButton(
                     icon: isFavorite
                         ? Icons.favorite_rounded
@@ -256,23 +246,15 @@ class ComicDetailsPage extends ConsumerWidget {
                   ),
                   _buildActionButton(
                     icon: Icons.format_list_bulleted_rounded,
+                    padding: const EdgeInsets.only(
+                      left: 4.0,
+                      right: 12.0,
+                      top: 8.0,
+                      bottom: 8.0,
+                    ),
                     onPressed: () =>
                         _showChapterList(context, ref, state, notifier),
                   ),
-                  if (isLocal)
-                    _buildActionButton(
-                      icon: Icons.delete_outline_rounded,
-                      color: Colors.redAccent,
-                      padding: const EdgeInsets.only(
-                        left: 4.0,
-                        right: 12.0,
-                        top: 8.0,
-                        bottom: 8.0,
-                      ),
-                      onPressed: () =>
-                          _showDeleteBottomSheet(context, ref, comicId),
-                    ),
-                  if (!isLocal) const SizedBox(width: 8.0),
                 ],
               ),
               
@@ -579,6 +561,33 @@ class ComicDetailsPage extends ConsumerWidget {
           onPressed: onPressed,
         ),
       ),
+    );
+  }
+
+  Future<void> _exportLocalComic(
+    BuildContext context,
+    WidgetRef ref,
+    ComicDetailsNotifier notifier,
+  ) async {
+    final selectedDirectory = await FilePicker.getDirectoryPath(
+      dialogTitle: '選擇匯出資料夾',
+    );
+    if (selectedDirectory == null || !context.mounted) {
+      return;
+    }
+    final notificationCtrl = ref.read(notificationProvider.notifier);
+    final result = await runWithArchiveTransferDialog(
+      context: context,
+      initialMessage: '準備匯出漫畫...',
+      task: (onProgress) => notifier.exportLocalComic(
+        selectedDirectory,
+        onProgress: onProgress,
+      ),
+    );
+    if (!context.mounted) return;
+    result.fold(
+      (_) => notificationCtrl.showSuccess('漫畫匯出完成'),
+      (failure) => notificationCtrl.showError('匯出漫畫失敗: ${failure.message}'),
     );
   }
 

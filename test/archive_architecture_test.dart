@@ -593,4 +593,94 @@ void main() {
       expect(stagingDirs, isEmpty);
     });
   });
+
+  group('ArchiveTask progress helpers', () {
+    test('computes activeChapter and smoothProgress across lifecycle states', () {
+      const emptyTask = ArchiveTask(
+        providerId: 'copymg',
+        comicId: 'empty',
+        status: ArchiveTaskStatus.queued,
+      );
+      expect(emptyTask.activeChapter, isNull);
+      expect(emptyTask.smoothProgress, 0.0);
+      expect(emptyTask.isOngoing, isTrue);
+      expect(emptyTask.canPause, isTrue);
+      expect(emptyTask.canResume, isFalse);
+
+      const downloadingTask = ArchiveTask(
+        providerId: 'copymg',
+        comicId: 'dl',
+        status: ArchiveTaskStatus.downloading,
+        chapters: {
+          'ch1': ChapterTask(
+            chapterId: 'ch1',
+            title: '第 1 話',
+            status: ArchiveTaskStatus.completed,
+            totalPages: 10,
+            downloadedPages: 10,
+          ),
+          'ch2': ChapterTask(
+            chapterId: 'ch2',
+            title: '第 2 話',
+            status: ArchiveTaskStatus.downloading,
+            totalPages: 20,
+            downloadedPages: 10,
+          ),
+          'ch3': ChapterTask(
+            chapterId: 'ch3',
+            title: '第 3 話',
+            status: ArchiveTaskStatus.queued,
+          ),
+          'ch4': ChapterTask(
+            chapterId: 'ch4',
+            title: '第 4 話',
+            status: ArchiveTaskStatus.queued,
+          ),
+        },
+      );
+      expect(downloadingTask.activeChapter?.chapterId, 'ch2');
+      // (1 completed + 10/20 partial) / 4 = 0.375
+      expect(downloadingTask.smoothProgress, closeTo(0.375, 0.0001));
+
+      final errorTask = downloadingTask.copyWith(
+        status: ArchiveTaskStatus.error,
+        chapters: {
+          'ch1': const ChapterTask(
+            chapterId: 'ch1',
+            title: '第 1 話',
+            status: ArchiveTaskStatus.error,
+            totalPages: 10,
+            downloadedPages: 3,
+            errorMessage: 'network error',
+          ),
+          'ch2': const ChapterTask(
+            chapterId: 'ch2',
+            title: '第 2 話',
+            status: ArchiveTaskStatus.queued,
+          ),
+        },
+      );
+      expect(errorTask.activeChapter?.chapterId, 'ch1');
+      expect(errorTask.canResume, isTrue);
+      expect(errorTask.canPause, isFalse);
+
+      const completedTask = ArchiveTask(
+        providerId: 'copymg',
+        comicId: 'done',
+        status: ArchiveTaskStatus.completed,
+        chapters: {
+          'ch1': ChapterTask(
+            chapterId: 'ch1',
+            title: '第 1 話',
+            status: ArchiveTaskStatus.completed,
+            totalPages: 10,
+            downloadedPages: 10,
+          ),
+        },
+      );
+      expect(completedTask.isCompleted, isTrue);
+      expect(completedTask.isOngoing, isFalse);
+      expect(completedTask.smoothProgress, 1.0);
+    });
+  });
 }

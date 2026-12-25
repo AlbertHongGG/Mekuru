@@ -41,7 +41,11 @@ class ComicWFApiClient {
     return CwChapterReadData.fromJson(response.data['data']);
   }
 
-  Future<List<CwSearchResultItem>> searchComics(String keyword, int page) async {
+  Future<List<CwSearchResultItem>> searchComics(
+    String keyword,
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
     final response = await _dio.post(
       '/api/comic/search',
       data: {
@@ -50,6 +54,7 @@ class ComicWFApiClient {
         'pageSize': 30,
       },
       options: Options(extra: {'actionType': 'Search'}),
+      cancelToken: cancelToken,
     );
     final dataList = response.data['data'] as List;
     return dataList.map((e) => CwSearchResultItem.fromJson(e)).toList();

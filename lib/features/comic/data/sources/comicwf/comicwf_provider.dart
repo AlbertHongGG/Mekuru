@@ -1,18 +1,23 @@
+import 'package:dio/dio.dart';
 import 'package:mekuru/core/error/result.dart';
+import 'package:mekuru/core/network/api_client.dart';
 import 'package:mekuru/features/comic/data/sources/base_comic_provider.dart';
 import 'package:mekuru/features/comic/data/sources/comicwf/comicwf_api_client.dart';
 import 'package:mekuru/features/comic/data/sources/comicwf/comicwf_auth_interceptor.dart';
-import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
+import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
-
-import 'package:dio/dio.dart';
-import 'package:mekuru/core/network/api_client.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 
 class ComicWFProvider extends BaseComicProvider {
   static const String _id = 'comicwf';
-  static const String _name = 'ComicWF';
+  static const ProviderDescriptor _descriptor = ProviderDescriptor(
+    id: _id,
+    name: 'ComicWF',
+    aliases: ['comicwifi'],
+    origin: ProviderOrigin.remote,
+  );
   
   late final ComicWFApiClient _apiClient;
   late final Dio _apiDio;
@@ -68,13 +73,7 @@ class ComicWFProvider extends BaseComicProvider {
   Dio get imageDio => _imageDio;
 
   @override
-  String get providerId => _id;
-
-  @override
-  String get providerName => _name;
-
-  @override
-  List<String> get aliases => ['comicwifi'];
+  ProviderDescriptor get descriptor => _descriptor;
 
   @override
   Future<Result<ComicDetail, Failure>> getComicDetail(String comicId) async {
@@ -133,9 +132,17 @@ class ComicWFProvider extends BaseComicProvider {
   }
 
   @override
-  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(String keyword, int page) async {
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+    String keyword,
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
     return handleApiCall(() async {
-      final items = await _apiClient.searchComics(keyword, page);
+      final items = await _apiClient.searchComics(
+        keyword,
+        page,
+        cancelToken: cancelToken,
+      );
       final comics = items.map((e) => ComicSearchResult(
         comicId: e.moduleItem.id,
         providerId: _id,

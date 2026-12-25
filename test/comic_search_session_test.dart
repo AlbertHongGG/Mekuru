@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/core/error/result.dart';
@@ -13,17 +14,19 @@ class _RecordingRepository implements IComicRepository {
   final List<(String keyword, int page)> calls = [];
   Future<Result<PaginatedResult<ComicSearchResult>, Failure>> Function(
     String keyword,
-    int page,
-  )? handler;
+    int page, {
+    CancelToken? cancelToken,
+  })? handler;
 
   @override
   Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
     String providerId,
     String keyword,
-    int page,
-  ) {
+    int page, {
+    CancelToken? cancelToken,
+  }) {
     calls.add((keyword, page));
-    return handler!(keyword, page);
+    return handler!(keyword, page, cancelToken: cancelToken);
   }
 
   @override
@@ -59,7 +62,7 @@ void main() {
     test('stops requesting exhausted variant on subsequent pages while continuing active variant',
         () async {
       final repo = _RecordingRepository()
-        ..handler = (keyword, page) async {
+        ..handler = (keyword, page, {cancelToken}) async {
           if (keyword == '進擊' && page == 1) {
             return Success(PaginatedResult(
               items: [_comic('t1', '進擊1'), _comic('shared', '進擊共有')],
@@ -118,7 +121,7 @@ void main() {
         () async {
       int attempt = 0;
       final repo = _RecordingRepository()
-        ..handler = (keyword, page) async {
+        ..handler = (keyword, page, {cancelToken}) async {
           attempt++;
           // First page 1 call: both fail
           if (attempt <= 2) {
@@ -159,7 +162,7 @@ void main() {
     test('sends only a single request for non-Chinese or single-variant query',
         () async {
       final repo = _RecordingRepository()
-        ..handler = (keyword, page) async => Success(PaginatedResult(
+        ..handler = (keyword, page, {cancelToken}) async => Success(PaginatedResult(
               items: [_comic('n1', 'Naruto')],
               page: page,
               hasNext: false,
@@ -174,6 +177,45 @@ void main() {
       final outcome = (await session.fetchPage(1)).getOrThrow();
       expect(repo.calls, [('Naruto', 1)]);
       expect(outcome.paginated.items.map((c) => c.comicId), ['n1']);
+    });
+
+    test('preserves cursors and returns CancelledFailure when cancelled before fetch',
+        () async {
+      final token = CancelToken();
+      final repo = _RecordingRepository()
+        ..handler = (keyword, page, {cancelToken}) async {
+          if (cancelToken?.isCancelled ?? false) {
+            return const Error(CancelledFailure());
+          }
+          return Success(PaginatedResult(
+            items: [_comic('c1', 'Comic 1')],
+            page: page,
+            hasNext: false,
+          ));
+        };
+
+      final session = ComicSearchSession(
+        repository: repo,
+        providerId: 'comicwf',
+        query: SearchQuery.resolved(
+          raw: '進擊',
+          remoteVariants: const ['進擊', '进击'],
+          localVariants: const ['進擊', '进击'],
+        ),
+      );
+
+      token.cancel('user typed new query');
+      final cancelledRes = await session.fetchPage(1, cancelToken: token);
+      expect(cancelledRes.isFailure, isTrue);
+      cancelledRes.fold(
+        (_) => fail('expected failure'),
+        (f) => expect(f, isA<CancelledFailure>()),
+      );
+      expect(repo.calls, isEmpty);
+      expect(session.hasNext, isTrue);
+
+      final freshRes = (await session.fetchPage(1)).getOrThrow();
+      expect(freshRes.paginated.items.map((c) => c.comicId), ['c1']);
     });
   });
 }

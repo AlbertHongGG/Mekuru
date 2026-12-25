@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/data/local/i_local_storage.dart';
@@ -97,8 +98,9 @@ class _FakeComicRepository implements IComicRepository {
   Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
     String providerId,
     String keyword,
-    int page,
-  ) {
+    int page, {
+    CancelToken? cancelToken,
+  }) {
     return onSearch!(providerId, keyword, page);
   }
 

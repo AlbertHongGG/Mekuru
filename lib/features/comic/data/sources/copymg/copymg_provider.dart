@@ -1,19 +1,24 @@
+import 'package:dio/dio.dart';
 import 'package:mekuru/core/error/result.dart';
+import 'package:mekuru/core/network/api_client.dart';
 import 'package:mekuru/features/comic/data/sources/base_comic_provider.dart';
 import 'package:mekuru/features/comic/data/sources/copymg/copymg_api_client.dart';
 import 'package:mekuru/features/comic/data/sources/copymg/copymg_auth_interceptor.dart';
 import 'package:mekuru/features/comic/data/sources/copymg/copymg_signer.dart';
-import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
+import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
-
-import 'package:dio/dio.dart';
-import 'package:mekuru/core/network/api_client.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 
 class CopyMGProvider extends BaseComicProvider {
   static const String _id = 'copymg';
-  static const String _name = 'CopyMG';
+  static const ProviderDescriptor _descriptor = ProviderDescriptor(
+    id: _id,
+    name: 'CopyMG',
+    aliases: ['copymanga'],
+    origin: ProviderOrigin.remote,
+  );
   
   late final CopyMGApiClient _apiClient;
   final CopyMGSigner _signer;
@@ -39,13 +44,7 @@ class CopyMGProvider extends BaseComicProvider {
   Dio get imageDio => _imageDio;
 
   @override
-  String get providerId => _id;
-
-  @override
-  String get providerName => _name;
-
-  @override
-  List<String> get aliases => ['copymanga'];
+  ProviderDescriptor get descriptor => _descriptor;
 
   @override
   Future<Result<ComicDetail, Failure>> getComicDetail(String comicId) async {
@@ -136,12 +135,21 @@ class CopyMGProvider extends BaseComicProvider {
   }
 
   @override
-  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(String keyword, int page) async {
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+    String keyword,
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
     return handleApiCall(() async {
       const pageSize = 18;
       final offset = (page - 1) * pageSize;
-      
-      final response = await _apiClient.searchComics(keyword, limit: pageSize, offset: offset);
+
+      final response = await _apiClient.searchComics(
+        keyword,
+        limit: pageSize,
+        offset: offset,
+        cancelToken: cancelToken,
+      );
       if (response.results == null) {
         return PaginatedResult<ComicSearchResult>(items: [], page: page, hasNext: false);
       }

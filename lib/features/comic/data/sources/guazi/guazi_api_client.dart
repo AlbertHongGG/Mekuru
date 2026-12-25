@@ -43,7 +43,11 @@ class GuaziApiClient {
     return GuaziImageList.fromJson(response.data['data']);
   }
 
-  Future<GuaziComicList> searchComics(String keyword, int page) async {
+  Future<GuaziComicList> searchComics(
+    String keyword,
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
     final encKeyword = GuaziCrypto.encrypt(keyword);
     final response = await _dio.post(
       '/index.php/api/v2/mcomic/search',
@@ -52,6 +56,7 @@ class GuaziApiClient {
         'page': page,
       },
       options: Options(extra: {'actionType': 'Search'}),
+      cancelToken: cancelToken,
     );
     final root = JsonResponseParser.ensureJsonMap(response.data, sourceName: 'Guazi');
     final data = root['data'];

@@ -92,6 +92,7 @@ class CopyMGApiClient {
     String keyword, {
     int limit = 18,
     int offset = 0,
+    CancelToken? cancelToken,
   }) async {
     final response = await _dio.get(
       '/search/comic',
@@ -102,6 +103,7 @@ class CopyMGApiClient {
         'q': keyword,
       },
       options: Options(extra: {'actionType': 'Search'}),
+      cancelToken: cancelToken,
     );
     final data = _checkResponse(response.data);
     return CopyMGResponse<CmSearchResult>.fromJson(

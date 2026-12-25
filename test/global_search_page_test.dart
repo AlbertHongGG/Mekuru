@@ -1,0 +1,243 @@
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mekuru/core/data/local/i_local_storage.dart';
+import 'package:mekuru/core/data/local/local_storage_providers.dart';
+import 'package:mekuru/core/data/providers/repository_providers.dart';
+import 'package:mekuru/core/error/failures.dart';
+import 'package:mekuru/core/error/result.dart';
+import 'package:mekuru/core/search/chinese_conversion_service.dart';
+import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
+import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
+import 'package:mekuru/features/comic/domain/models/chapter.dart';
+import 'package:mekuru/features/comic/domain/models/comic_models.dart';
+import 'package:mekuru/features/comic/domain/models/page.dart';
+import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
+import 'package:mekuru/features/comic/domain/repositories/i_comic_repository.dart';
+import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
+import 'package:mekuru/features/search/presentation/pages/global_search_page.dart';
+
+class _MemStorage<T> implements ILocalStorage<T> {
+  final Map<String, T> _map = {};
+  @override
+  T? get(String id) => _map[id];
+  @override
+  List<T> getAll() => _map.values.toList();
+  @override
+  List<String> get keys => _map.keys.toList();
+  @override
+  Future<void> put(String id, T item) async => _map[id] = item;
+  @override
+  Future<void> delete(String id) async => _map.remove(id);
+  @override
+  Future<void> deleteAll(List<String> ids) async {
+    for (final id in ids) {
+      _map.remove(id);
+    }
+  }
+
+  @override
+  Future<void> clear() async => _map.clear();
+  @override
+  Stream<T?> watch(String id) => const Stream.empty();
+  @override
+  Stream<void> watchAll() => const Stream.empty();
+}
+
+class _NoopLogger implements IAppLogger {
+  @override
+  void logSystemEvent(String eventType, Map<String, dynamic> data) {}
+}
+
+class _PassthroughChinese implements IChineseConversionService {
+  @override
+  bool containsChinese(String text) => false;
+  @override
+  Future<String> toSimplified(String text) async => text;
+  @override
+  Future<String> toTraditional(String text) async => text;
+}
+
+class _StubProvider implements IComicProvider {
+  @override
+  final ProviderDescriptor descriptor;
+  _StubProvider(this.descriptor);
+
+  @override
+  String get providerId => descriptor.id;
+  @override
+  String get providerName => descriptor.name;
+  @override
+  List<String> get aliases => descriptor.aliases;
+  @override
+  Future<Uint8List> fetchImageBytes(String url, {CancelToken? cancelToken}) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<ComicDetail, Failure>> getComicDetail(String comicId) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<List<Chapter>, Failure>> getChapterList(String comicId) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<List<ComicPage>, Failure>> getChapterImages(
+          String comicId, String chapterId) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+          String keyword, int page, {CancelToken? cancelToken}) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(
+          int page) =>
+      throw UnimplementedError();
+}
+
+class _FakeRepo implements IComicRepository {
+  late Future<Result<PaginatedResult<ComicSearchResult>, Failure>> Function(
+    String providerId,
+    String keyword,
+    int page,
+  ) onSearch;
+
+  @override
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+    String providerId,
+    String keyword,
+    int page, {
+    CancelToken? cancelToken,
+  }) =>
+      onSearch(providerId, keyword, page);
+
+  @override
+  Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(
+          String providerId, int page) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<ComicDetail, Failure>> getComic(
+          String providerId, String comicId) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<List<Chapter>, Failure>> getChapters(
+          String providerId, String comicId) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<List<ComicPage>, Failure>> getChapterImages(
+          String providerId, String comicId, String chapterId) =>
+      throw UnimplementedError();
+}
+
+Widget _buildTestApp(_FakeRepo repo) {
+  final registry = ProviderRegistry()
+    ..register(
+      _StubProvider(const ProviderDescriptor(id: 'comicwf', name: 'ComicWF')),
+    )
+    ..register(
+      _StubProvider(const ProviderDescriptor(id: 'copymg', name: 'CopyMG')),
+    );
+
+  return ProviderScope(
+    overrides: [
+      comicRepositoryProvider.overrideWithValue(repo),
+      providerRegistryProvider.overrideWithValue(registry),
+      settingsBoxProvider.overrideWithValue(_MemStorage<dynamic>()),
+      appLoggerProvider.overrideWithValue(_NoopLogger()),
+      chineseConversionServiceProvider
+          .overrideWithValue(_PassthroughChinese()),
+    ],
+    child: const MaterialApp(
+      home: GlobalSearchPage(),
+    ),
+  );
+}
+
+void main() {
+  group('GlobalSearchPage Widget Tests', () {
+    testWidgets(
+        'renders unified pool with provider badges, partial failure retry, and source drawer',
+        (tester) async {
+      tester.view.physicalSize = const Size(420, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      int copymgAttempts = 0;
+      final repo = _FakeRepo()
+        ..onSearch = (providerId, keyword, page) async {
+          if (providerId == 'comicwf') {
+            return Success(PaginatedResult(
+              items: const [
+                ComicSearchResult(
+                  providerId: 'comicwf',
+                  comicId: 'cw1',
+                  title: 'Naruto',
+                  coverUrl: '',
+                ),
+              ],
+              page: page,
+              hasNext: false,
+            ));
+          }
+          copymgAttempts++;
+          if (copymgAttempts == 1) {
+            return const Error(NetworkFailure('CopyMG timeout'));
+          }
+          return Success(PaginatedResult(
+            items: const [
+              ComicSearchResult(
+                providerId: 'copymg',
+                comicId: 'cm1',
+                title: 'Naruto Shippuuden',
+                coverUrl: '',
+              ),
+            ],
+            page: page,
+            hasNext: false,
+          ));
+        };
+
+      await tester.pumpWidget(_buildTestApp(repo));
+      await tester.pumpAndSettle();
+
+      // Idle state visible
+      expect(find.text('全域跨來源搜尋'), findsOneWidget);
+
+      // Submit search
+      await tester.enterText(
+        find.byKey(const Key('global_search_input')),
+        'Naruto',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      // Unified pool displays ComicWF card with provider badge + partial failure banner
+      expect(find.text('Naruto'), findsWidgets);
+      expect(find.text('ComicWF'), findsOneWidget);
+      expect(
+        find.byKey(const Key('global_search_partial_failure_banner')),
+        findsOneWidget,
+      );
+      expect(find.text('1 個來源載入失敗'), findsOneWidget);
+
+      // Tap retry in banner -> CopyMG recovers and joins the same pool
+      await tester.tap(find.text('重試'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Naruto Shippuuden'), findsOneWidget);
+      expect(find.text('CopyMG'), findsOneWidget);
+      expect(
+        find.byKey(const Key('global_search_partial_failure_banner')),
+        findsNothing,
+      );
+
+      // Open source management drawer and verify per-source status is visible
+      await tester.tap(find.byKey(const Key('global_search_source_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('全域搜尋來源'), findsOneWidget);
+      expect(find.text('已載入全部 1 筆'), findsNWidgets(2));
+    });
+  });
+}

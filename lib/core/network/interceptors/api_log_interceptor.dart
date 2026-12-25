@@ -108,6 +108,8 @@ class ApiLogInterceptor extends Interceptor {
     final category = ApiLogCategory.fromProviderId(providerId);
     final sourceName = '${category.label} · ${ctx.actionType}';
 
+    final isCancelled = err.type == DioExceptionType.cancel;
+
     final record = ApiLogRecord(
       timestamp: ctx.startTimeIso,
       category: category,
@@ -116,7 +118,7 @@ class ApiLogInterceptor extends Interceptor {
       method: ctx.requestSnapshot.method,
       statusCode: statusCode,
       durationMs: ctx.stopwatch.elapsedMilliseconds,
-      isError: true,
+      isError: !isCancelled,
       request: ctx.requestSnapshot,
       response: ApiLogResponse(
         statusCode: statusCode,
@@ -124,7 +126,7 @@ class ApiLogInterceptor extends Interceptor {
             ? Map<String, dynamic>.from(response.headers.map)
             : null,
         body: response != null ? _snapshotResponseBody(response) : null,
-        error: _formatErrorMessage(err),
+        error: isCancelled ? '請求已取消' : _formatErrorMessage(err),
       ),
     );
 

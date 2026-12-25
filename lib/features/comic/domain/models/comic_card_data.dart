@@ -8,6 +8,7 @@ class ComicCardData {
   final String? coverUrl;
   final List<String> tags;
   final String? progressLabel;
+  final String? sourceLabel;
 
   const ComicCardData({
     required this.comicId,
@@ -16,9 +17,15 @@ class ComicCardData {
     this.coverUrl,
     this.tags = const [],
     this.progressLabel,
+    this.sourceLabel,
   });
 
-  factory ComicCardData.fromComic(IComicItem comic, {List<String>? overrideTags, String? progressLabel}) {
+  factory ComicCardData.fromComic(
+    IComicItem comic, {
+    List<String>? overrideTags,
+    String? progressLabel,
+    String? sourceLabel,
+  }) {
     List<String> tags = overrideTags ?? [];
     
     if (overrideTags == null) {
@@ -38,6 +45,7 @@ class ComicCardData {
       coverUrl: comic.coverUrl,
       tags: tags,
       progressLabel: progressLabel,
+      sourceLabel: sourceLabel,
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 import 'package:mekuru/features/viewer/domain/services/viewer_memory_pool.dart';
 
 /// 1x1 透明 PNG 位元組（用於真實 ui.Codec 解碼測試）
@@ -71,6 +72,9 @@ class _StubProvider implements IComicProvider {
   int fetchCount = 0;
 
   @override
+  ProviderDescriptor get descriptor =>
+      const ProviderDescriptor(id: 'stub', name: 'Stub');
+  @override
   String get providerId => 'stub';
   @override
   List<String> get aliases => [];
@@ -96,7 +100,7 @@ class _StubProvider implements IComicProvider {
       throw UnimplementedError();
   @override
   Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
-          String keyword, int page) async =>
+          String keyword, int page, {CancelToken? cancelToken}) async =>
       throw UnimplementedError();
   @override
   Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(

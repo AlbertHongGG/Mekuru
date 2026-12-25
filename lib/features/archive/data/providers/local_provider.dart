@@ -6,6 +6,7 @@ import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/features/archive/data/sources/archive_storage.dart';
@@ -14,6 +15,13 @@ import 'package:mekuru/features/archive/domain/managers/i_local_library_manager.
 
 class LocalProvider implements IComicProvider {
   static const String providerIdentifier = 'local';
+  static const ProviderDescriptor _descriptor = ProviderDescriptor(
+    id: providerIdentifier,
+    name: '本地封存',
+    origin: ProviderOrigin.local,
+    defaultEnabledInGlobalSearch: true,
+    supportsExplore: true,
+  );
   
   final ILocalLibraryManager _libraryManager;
   final IMediaStorage _mediaStorage;
@@ -21,13 +29,16 @@ class LocalProvider implements IComicProvider {
   LocalProvider(this._libraryManager, this._mediaStorage);
 
   @override
-  String get providerId => providerIdentifier;
+  ProviderDescriptor get descriptor => _descriptor;
 
   @override
-  List<String> get aliases => [];
+  String get providerId => descriptor.id;
 
   @override
-  String get providerName => 'local';
+  List<String> get aliases => descriptor.aliases;
+
+  @override
+  String get providerName => descriptor.name;
 
   @override
   Future<Uint8List> fetchImageBytes(String url, {CancelToken? cancelToken}) async {
@@ -127,8 +138,12 @@ class LocalProvider implements IComicProvider {
   @override
   Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
     String keyword,
-    int page,
-  ) async {
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
+    if (cancelToken?.isCancelled ?? false) {
+      return const Error(CancelledFailure());
+    }
     try {
       if (page > 1) {
         return Success(PaginatedResult<ComicSearchResult>(

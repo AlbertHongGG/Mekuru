@@ -1,15 +1,18 @@
 import 'dart:typed_data';
 
-import 'package:mekuru/features/comic/domain/models/comic_models.dart';
-import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
-import 'package:mekuru/features/comic/domain/models/chapter.dart';
-import 'package:mekuru/features/comic/domain/models/page.dart';
-import 'package:mekuru/core/error/result.dart';
-
 import 'package:dio/dio.dart';
+import 'package:mekuru/core/error/result.dart';
+import 'package:mekuru/features/comic/domain/models/chapter.dart';
+import 'package:mekuru/features/comic/domain/models/comic_models.dart';
+import 'package:mekuru/features/comic/domain/models/page.dart';
+import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 
 /// The standard contract that ALL comic providers must implement.
 abstract class IComicProvider {
+  /// Immutable metadata descriptor for this provider.
+  ProviderDescriptor get descriptor;
+
   /// A unique identifier for this provider (e.g., 'comicwf', 'webtoon').
   String get providerId;
 
@@ -32,7 +35,11 @@ abstract class IComicProvider {
   Future<Result<List<ComicPage>, Failure>> getChapterImages(String comicId, String chapterId);
 
   /// Search for comics matching a keyword.
-  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(String keyword, int page);
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+    String keyword,
+    int page, {
+    CancelToken? cancelToken,
+  });
 
   /// Explore/discover comics from the provider.
   Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(int page);

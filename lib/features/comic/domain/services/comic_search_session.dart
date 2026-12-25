@@ -1,5 +1,7 @@
 import 'dart:math';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/search/search_query.dart';
 import 'package:mekuru/features/comic/domain/models/comic_models.dart';
@@ -33,7 +35,7 @@ class _VariantCursor {
 /// 1. 為每個遠端查詢變體（例如繁體與簡體）維護獨立 `hasNext` 游標；
 ///    任一變體耗盡後，後續分頁絕不再對該變體發送無效請求。
 /// 2. 依使用者輸入字體優先序進行交叉合併（Interleave），並依 `comicId` 去重。
-/// 3. 全部活躍變體失敗時保留游標並回傳 `Error`（可安全重試同一頁）；
+/// 3. 全部活躍變體失敗或遭主動取消時保留游標並回傳 `Error`（可安全重試同一頁）；
 ///    部分變體失敗時保留成功資料並透過 `partialFailures` 透明回報。
 class ComicSearchSession {
   final IComicRepository repository;
@@ -51,7 +53,14 @@ class ComicSearchSession {
 
   bool get hasNext => _cursors.any((cursor) => cursor.hasNext);
 
-  Future<Result<SearchPageOutcome, Failure>> fetchPage(int page) async {
+  Future<Result<SearchPageOutcome, Failure>> fetchPage(
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
+    if (cancelToken?.isCancelled ?? false) {
+      return const Error(CancelledFailure());
+    }
+
     if (query.isEmpty) {
       return Success(SearchPageOutcome(
         paginated: PaginatedResult<ComicSearchResult>(
@@ -76,9 +85,19 @@ class ComicSearchSession {
 
     final results = await Future.wait(
       activeCursors.map(
-        (cursor) => repository.searchComics(providerId, cursor.keyword, page),
+        (cursor) => repository.searchComics(
+          providerId,
+          cursor.keyword,
+          page,
+          cancelToken: cancelToken,
+        ),
       ),
     );
+
+    // 若等待期間已遭主動取消，直接放棄更新游標並回傳 CancelledFailure
+    if (cancelToken?.isCancelled ?? false) {
+      return const Error(CancelledFailure());
+    }
 
     final succeededLists = <List<ComicSearchResult>>[];
     final failures = <Failure>[];
@@ -94,14 +113,16 @@ class ComicSearchSession {
         },
         (failure) {
           failures.add(failure);
-          debugPrint(
-            '[ComicSearchSession] Variant "${cursor.keyword}" page $page failed: ${failure.message}',
-          );
+          if (failure is! CancelledFailure) {
+            debugPrint(
+              '[ComicSearchSession] Variant "${cursor.keyword}" page $page failed: ${failure.message}',
+            );
+          }
         },
       );
     }
 
-    // 全部活躍變體皆失敗：不更動游標狀態，讓使用者手動重試可再次嘗試本頁
+    // 全部活躍變體皆失敗或取消：不更動游標狀態，讓使用者手動重試可再次嘗試本頁
     if (succeededLists.isEmpty) {
       return Error(failures.first);
     }

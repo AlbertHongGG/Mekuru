@@ -1,18 +1,22 @@
+import 'package:dio/dio.dart';
 import 'package:mekuru/core/error/result.dart';
+import 'package:mekuru/core/network/api_client.dart';
 import 'package:mekuru/features/comic/data/sources/base_comic_provider.dart';
 import 'package:mekuru/features/comic/data/sources/webtoon/webtoon_api_client.dart';
 import 'package:mekuru/features/comic/data/sources/webtoon/webtoon_auth_interceptor.dart';
-import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
+import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
-
-import 'package:dio/dio.dart';
-import 'package:mekuru/core/network/api_client.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 
 class WebtoonProvider extends BaseComicProvider {
   static const String _id = 'webtoon';
-  static const String _name = 'Webtoon';
+  static const ProviderDescriptor _descriptor = ProviderDescriptor(
+    id: _id,
+    name: 'Webtoon',
+    origin: ProviderOrigin.remote,
+  );
 
   late final WebtoonApiClient _apiClient;
   late final Dio _apiDio;
@@ -37,10 +41,7 @@ class WebtoonProvider extends BaseComicProvider {
   Dio get imageDio => _imageDio;
 
   @override
-  String get providerId => _id;
-
-  @override
-  String get providerName => _name;
+  ProviderDescriptor get descriptor => _descriptor;
 
   String _getFullImageUrl(String? uri) {
     if (uri == null || uri.isEmpty) return '';
@@ -146,11 +147,20 @@ class WebtoonProvider extends BaseComicProvider {
   }
 
   @override
-  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(String keyword, int page) async {
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+    String keyword,
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
     return handleApiCall(() async {
       final pageSize = 30;
       final startIndex = (page - 1) * pageSize + 1;
-      final dto = await _apiClient.searchAllV2(keyword, startIndex: startIndex, pageSize: pageSize);
+      final dto = await _apiClient.searchAllV2(
+        keyword,
+        startIndex: startIndex,
+        pageSize: pageSize,
+        cancelToken: cancelToken,
+      );
       
       final comics = dto.webtoonSearch.titleList.map((e) => ComicSearchResult(
         comicId: e.titleNo.toString(),

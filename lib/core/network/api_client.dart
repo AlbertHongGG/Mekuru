@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/network/interceptors/api_log_interceptor.dart';
 import 'package:mekuru/features/logger/domain/services/i_api_logger.dart';
 import 'package:mekuru/features/logger/presentation/providers/api_log_manager.dart';
-import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
 
 class ApiClient {
   late final Dio _dio;
@@ -71,7 +70,6 @@ class ApiClient {
 }
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  ref.watch(settingsProvider);
   return ApiClient(
     '',
     ref,

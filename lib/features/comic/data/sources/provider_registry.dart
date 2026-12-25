@@ -20,6 +20,10 @@ class ProviderRegistry {
     }
   }
 
+  IComicProvider? findProvider(String providerId) {
+    return _providers[providerId];
+  }
+
   IComicProvider getProvider(String providerId) {
     final provider = _providers[providerId];
     if (provider == null) {
@@ -29,7 +33,27 @@ class ProviderRegistry {
   }
 
   List<IComicProvider> getAllProviders() {
-    return _providers.values.toSet().toList();
+    return _providers.values.toSet().toList(growable: false);
+  }
+
+  /// 取得支援探索瀏覽的來源清單（維持註冊順序）。
+  List<IComicProvider> getExplorableProviders() {
+    return getAllProviders()
+        .where((p) => p.descriptor.supportsExplore)
+        .toList(growable: false);
+  }
+
+  /// 取得參與全域搜尋的來源清單（排除使用者停用的黑名單，維持註冊順序）。
+  List<IComicProvider> getSearchableProviders({
+    Set<String> disabledIds = const {},
+  }) {
+    return getAllProviders()
+        .where(
+          (p) =>
+              p.descriptor.defaultEnabledInGlobalSearch &&
+              !disabledIds.contains(p.providerId),
+        )
+        .toList(growable: false);
   }
 }
 

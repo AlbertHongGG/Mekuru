@@ -6,6 +6,7 @@ import 'package:mekuru/features/settings/presentation/providers/settings_provide
 import 'package:mekuru/features/settings/presentation/pages/settings_page.dart';
 import 'package:mekuru/features/main/presentation/pages/main_page.dart';
 import 'package:mekuru/features/library/presentation/pages/library_page.dart';
+import 'package:mekuru/features/search/presentation/pages/global_search_page.dart';
 import 'package:mekuru/features/explore/presentation/pages/explore_page.dart';
 import 'package:mekuru/features/archive/presentation/pages/archive_page.dart';
 import 'package:mekuru/features/comic/presentation/pages/comic_details_page.dart';
@@ -67,27 +68,50 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
 
-      ShellRoute(
-        builder: (context, state, child) {
-          return MainPage(child: child);
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return MainPage(navigationShell: navigationShell);
         },
-        routes: [
-
-          GoRoute(
-            path: AppRoutes.library,
-            builder: (context, state) => const LibraryPage(),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.library,
+                builder: (context, state) => const LibraryPage(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: AppRoutes.explore,
-            builder: (context, state) => const ExplorePage(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.search,
+                builder: (context, state) => const GlobalSearchPage(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: AppRoutes.archive,
-            builder: (context, state) => const ArchivePage(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.explore,
+                builder: (context, state) => const ExplorePage(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: AppRoutes.settings,
-            builder: (context, state) => const SettingsPage(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.archive,
+                builder: (context, state) => const ArchivePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.settings,
+                builder: (context, state) => const SettingsPage(),
+              ),
+            ],
           ),
         ],
       ),

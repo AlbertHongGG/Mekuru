@@ -1,15 +1,21 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 
-import 'dart:typed_data';
-
 abstract class BaseComicProvider implements IComicProvider {
   Dio get imageDio;
-  
+
   @override
-  List<String> get aliases => [];
+  String get providerId => descriptor.id;
+
+  @override
+  String get providerName => descriptor.name;
+
+  @override
+  List<String> get aliases => descriptor.aliases;
 
   @override
   Future<Uint8List> fetchImageBytes(String url, {CancelToken? cancelToken}) async {
@@ -27,6 +33,9 @@ abstract class BaseComicProvider implements IComicProvider {
       final result = await apiCall();
       return Success(result);
     } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel) {
+        return const Error(CancelledFailure());
+      }
       if (e.error is AuthException) {
         return Error(AuthFailure((e.error as AuthException).message));
       }

@@ -26,13 +26,23 @@ class WebtoonApiClient {
     return result as Map<String, dynamic>;
   }
 
-  Future<WtSearchResult> searchAllV2(String query, {int startIndex = 1, int pageSize = 30}) async {
-    final response = await _dio.get('/lineWebtoon/webtoon/searchAllV2', queryParameters: {
-      'query': query,
-      'startIndex': startIndex,
-      'pageSize': pageSize,
-      'v': '1',
-    }, options: Options(extra: {'actionType': 'Search'}));
+  Future<WtSearchResult> searchAllV2(
+    String query, {
+    int startIndex = 1,
+    int pageSize = 30,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _dio.get(
+      '/lineWebtoon/webtoon/searchAllV2',
+      queryParameters: {
+        'query': query,
+        'startIndex': startIndex,
+        'pageSize': pageSize,
+        'v': '1',
+      },
+      options: Options(extra: {'actionType': 'Search'}),
+      cancelToken: cancelToken,
+    );
     return WtSearchResult.fromJson(_extractResult(response));
   }
 

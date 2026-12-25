@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:mekuru/core/widgets/comic_image.dart';
+import 'package:mekuru/core/widgets/provider_ui_meta.dart';
+import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 
 class ComicCard extends StatelessWidget {
   final ComicCardData data;
@@ -32,14 +33,65 @@ class ComicCard extends StatelessWidget {
                 color: Colors.grey.withValues(alpha: 0.2),
               ),
               clipBehavior: Clip.antiAlias,
-              child: data.coverUrl != null && data.coverUrl!.isNotEmpty
-                  ? ComicImage(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (data.coverUrl != null && data.coverUrl!.isNotEmpty)
+                    ComicImage(
                       imageUrl: data.coverUrl!,
                       providerId: data.providerId,
                       targetDecodeWidth: targetDecodeWidth,
                       fit: BoxFit.cover,
                     )
-                  : const Center(child: Icon(Icons.image_not_supported)),
+                  else
+                    const Center(child: Icon(Icons.image_not_supported)),
+                  if (data.sourceLabel != null && data.sourceLabel!.isNotEmpty)
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 96),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.68),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: ProviderUiMeta.accentColorOf(
+                                  data.providerId,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                data.sourceLabel!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 8),

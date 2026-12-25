@@ -69,11 +69,16 @@ class ManwaApiClient {
     );
   }
 
-  Future<MwResponse<MwExploreResult>> searchComics(String keyword, {int page = 1}) async {
+  Future<MwResponse<MwExploreResult>> searchComics(
+    String keyword, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) async {
     final response = await _dio.get(
       '/api/search/index',
       queryParameters: {'k': keyword, 'page': page},
       options: Options(extra: {'actionType': 'Search'}),
+      cancelToken: cancelToken,
     );
     final data = _checkResponse(response.data);
     return MwResponse<MwExploreResult>.fromJson(

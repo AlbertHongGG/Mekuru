@@ -6,13 +6,18 @@ import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 
 import 'guazi_interceptor.dart';
 import 'guazi_api_client.dart';
 
 class GuaziProvider extends BaseComicProvider {
   static const String _id = 'guazi';
-  static const String _name = 'Guazi';
+  static const ProviderDescriptor _descriptor = ProviderDescriptor(
+    id: _id,
+    name: 'Guazi',
+    origin: ProviderOrigin.remote,
+  );
 
   late final GuaziApiClient _apiClient;
   late final Dio _apiDio;
@@ -38,10 +43,7 @@ class GuaziProvider extends BaseComicProvider {
   Dio get imageDio => _imageDio;
 
   @override
-  String get providerId => _id;
-
-  @override
-  String get providerName => _name;
+  ProviderDescriptor get descriptor => _descriptor;
 
   String _convertTimestamp(dynamic ts) {
     if (ts == null) return '';
@@ -111,9 +113,17 @@ class GuaziProvider extends BaseComicProvider {
   }
 
   @override
-  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(String keyword, int page) async {
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+    String keyword,
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
     return handleApiCall(() async {
-      final result = await _apiClient.searchComics(keyword, page);
+      final result = await _apiClient.searchComics(
+        keyword,
+        page,
+        cancelToken: cancelToken,
+      );
       final comics = result.list.map((e) => ComicSearchResult(
         comicId: e.id.toString(),
         providerId: _id,

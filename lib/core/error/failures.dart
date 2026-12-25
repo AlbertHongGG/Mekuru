@@ -4,6 +4,10 @@ class NetworkFailure extends Failure {
   const NetworkFailure([super.message = '網路連線失敗，請檢查網路狀態']);
 }
 
+class CancelledFailure extends Failure {
+  const CancelledFailure([super.message = '請求已取消']);
+}
+
 class ServerFailure extends Failure {
   const ServerFailure(super.message);
 }

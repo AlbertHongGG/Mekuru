@@ -1,29 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
-import 'package:mekuru/features/settings/presentation/widgets/settings_section.dart';
-import 'package:mekuru/features/settings/presentation/widgets/settings_tile.dart';
-import 'package:mekuru/core/theme/app_colors.dart';
-import 'package:mekuru/core/widgets/immersive_scaffold.dart';
-import 'package:mekuru/core/widgets/premium_config_header.dart';
-import 'package:mekuru/core/widgets/app_switch.dart';
-import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
-import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/routes/app_routes.dart';
+import 'package:mekuru/core/theme/app_colors.dart';
+import 'package:mekuru/core/widgets/app_switch.dart';
+import 'package:mekuru/core/widgets/immersive_scaffold.dart';
+import 'package:mekuru/core/widgets/premium_config_header.dart';
 import 'package:mekuru/features/backup/presentation/widgets/backup_section.dart';
+import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
+import 'package:mekuru/features/search/presentation/widgets/search_source_sheet.dart';
+import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
 import 'package:mekuru/features/settings/presentation/widgets/archive_section.dart';
+import 'package:mekuru/features/settings/presentation/widgets/settings_section.dart';
+import 'package:mekuru/features/settings/presentation/widgets/settings_tile.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
-  String _getProviderName(WidgetRef ref, String providerId) {
-    try {
-      final registry = ref.read(providerRegistryProvider);
-      return registry.getProvider(providerId).providerName;
-    } catch (e) {
-      return providerId;
+  String _formatGlobalSearchSourcesSummary(
+    WidgetRef ref,
+    Set<String> disabledIds,
+  ) {
+    final registry = ref.watch(providerRegistryProvider);
+    final allSearchable = registry.getSearchableProviders();
+    final enabledCount =
+        registry.getSearchableProviders(disabledIds: disabledIds).length;
+    if (enabledCount == allSearchable.length) {
+      return '全部來源 ($enabledCount)';
     }
+    return '已啟用 $enabledCount / ${allSearchable.length} 個來源';
   }
 
   @override
@@ -43,11 +48,14 @@ class SettingsPage extends ConsumerWidget {
             title: '系統',
             children: [
               SettingsTile(
-                icon: Icons.api_rounded,
+                icon: Icons.travel_explore_rounded,
                 iconColor: AppColors.primary,
-                title: '來源選擇',
-                subtitle: _getProviderName(ref, settingsState.currentSourceId),
-                onTap: () => _showSourceProviderBottomSheet(context, ref, settingsState.currentSourceId),
+                title: '全域搜尋來源',
+                subtitle: _formatGlobalSearchSourcesSummary(
+                  ref,
+                  settingsState.disabledGlobalSearchProviderIds,
+                ),
+                onTap: () => SearchSourceSheet.show(context),
               ),
               SettingsTile(
                 icon: Icons.dark_mode_rounded,
@@ -56,7 +64,9 @@ class SettingsPage extends ConsumerWidget {
                 trailing: AppSwitch(
                   value: settingsState.themeMode == ThemeMode.dark,
                   onChanged: (val) {
-                    notifier.updateTheme(val ? ThemeMode.dark : ThemeMode.light);
+                    notifier.updateTheme(
+                      val ? ThemeMode.dark : ThemeMode.light,
+                    );
                   },
                 ),
               ),
@@ -100,53 +110,6 @@ class SettingsPage extends ConsumerWidget {
           const ArchiveSection(),
         ],
       ),
-    );
-  }
-
-  void _showSourceProviderBottomSheet(BuildContext context, WidgetRef ref, String currentSourceId) {
-    final registry = ref.read(providerRegistryProvider);
-    final providers = registry.getAllProviders();
-    
-    // Auto generate items from registry
-    final items = providers.map((provider) {
-      IconData icon;
-      switch (provider.providerId) {
-        case 'comicwf':
-          icon = Icons.wifi;
-          break;
-        case 'webtoon':
-          icon = Icons.web;
-          break;
-        case 'copymg':
-          icon = Icons.library_books;
-          break;
-        case 'manwa':
-          icon = Icons.auto_stories;
-          break;
-        case 'guazi':
-          icon = Icons.eco;
-          break;
-        case 'local':
-          icon = Icons.download_done;
-          break;
-        default:
-          icon = Icons.extension;
-      }
-      return AppBottomSheetItemData(
-        title: provider.providerName,
-        leadingIcon: icon,
-        value: provider.providerId,
-      );
-    }).toList();
-
-    AppBottomSheet.show(
-      context: context,
-      title: '選擇漫畫來源',
-      items: items,
-      selectedValue: currentSourceId,
-      onItemSelected: (val) {
-        ref.read(settingsProvider.notifier).updateCurrentSourceId(val);
-      },
     );
   }
 }

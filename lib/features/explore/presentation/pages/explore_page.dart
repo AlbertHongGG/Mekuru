@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
+import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/app_multi_select_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_footer.dart';
 import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
+import 'package:mekuru/core/widgets/provider_ui_meta.dart';
 import 'package:mekuru/core/widgets/search_dialog.dart';
+import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/explore/domain/models/explore_feed_state.dart';
 import 'package:mekuru/features/explore/presentation/providers/explore_provider.dart';
 import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
@@ -15,25 +18,106 @@ class ExplorePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentSourceId =
-        ref.watch(settingsProvider.select((s) => s.currentSourceId));
-    final state = ref.watch(exploreProvider(currentSourceId));
-    final notifier = ref.read(exploreProvider(currentSourceId).notifier);
+    final exploreSourceId =
+        ref.watch(settingsProvider.select((s) => s.exploreSourceId));
+    final state = ref.watch(exploreProvider(exploreSourceId));
+    final notifier = ref.read(exploreProvider(exploreSourceId).notifier);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          state.searchQuery.isNotEmpty
-              ? '搜尋: ${state.searchQuery.raw}'
-              : '探索',
-        ),
+        title: state.searchQuery.isNotEmpty
+            ? Text('搜尋: ${state.searchQuery.raw}')
+            : _buildSourceSwitchButton(context, ref, exploreSourceId),
         centerTitle: false,
         actions: [
-          _buildFilterAction(context, currentSourceId, state),
+          _buildFilterAction(context, exploreSourceId, state),
           _buildSearchAction(context, state, notifier),
         ],
       ),
-      body: _buildBody(context, currentSourceId, state, notifier),
+      body: _buildBody(context, exploreSourceId, state, notifier),
+    );
+  }
+
+  Widget _buildSourceSwitchButton(
+    BuildContext context,
+    WidgetRef ref,
+    String exploreSourceId,
+  ) {
+    final registry = ref.watch(providerRegistryProvider);
+    final providerName =
+        registry.findProvider(exploreSourceId)?.providerName ?? exploreSourceId;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return InkWell(
+      key: const Key('explore_source_switch_button'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _showSourceBottomSheet(context, ref, exploreSourceId),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.black.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              ProviderUiMeta.iconOf(exploreSourceId),
+              size: 18,
+              color: ProviderUiMeta.accentColorOf(exploreSourceId),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                providerName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Icon(
+              Icons.swap_horiz_rounded,
+              size: 18,
+              color: isDark ? Colors.white60 : Colors.black54,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showSourceBottomSheet(
+    BuildContext context,
+    WidgetRef ref,
+    String currentSourceId,
+  ) {
+    final registry = ref.read(providerRegistryProvider);
+    final providers = registry.getExplorableProviders();
+
+    final items = providers
+        .map(
+          (provider) => AppBottomSheetItemData<String>(
+            title: provider.providerName,
+            leadingIcon: ProviderUiMeta.iconOf(provider.providerId),
+            value: provider.providerId,
+          ),
+        )
+        .toList(growable: false);
+
+    AppBottomSheet.show<String>(
+      context: context,
+      title: '選擇漫畫來源',
+      items: items,
+      selectedValue: currentSourceId,
+      onItemSelected: (val) {
+        ref.read(settingsProvider.notifier).updateExploreSourceId(val);
+      },
     );
   }
 

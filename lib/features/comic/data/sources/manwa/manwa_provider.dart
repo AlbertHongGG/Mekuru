@@ -8,13 +8,18 @@ import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 import 'manwa_api_client.dart';
 import 'manwa_interceptor.dart';
 import 'manwa_crypto.dart';
 
 class ManwaProvider extends BaseComicProvider {
   static const String _id = 'manwa';
-  static const String _name = 'Manwa';
+  static const ProviderDescriptor _descriptor = ProviderDescriptor(
+    id: _id,
+    name: 'Manwa',
+    origin: ProviderOrigin.remote,
+  );
 
   late final ManwaApiClient _apiClient;
 
@@ -41,10 +46,7 @@ class ManwaProvider extends BaseComicProvider {
   Dio get imageDio => _imageDio;
 
   @override
-  String get providerId => _id;
-
-  @override
-  String get providerName => _name;
+  ProviderDescriptor get descriptor => _descriptor;
 
   @override
   Future<Uint8List> fetchImageBytes(String url, {CancelToken? cancelToken}) async {
@@ -115,9 +117,16 @@ class ManwaProvider extends BaseComicProvider {
 
   @override
   Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
-      String keyword, int page) async {
+    String keyword,
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
     return handleApiCall(() async {
-      final response = await _apiClient.searchComics(keyword, page: page);
+      final response = await _apiClient.searchComics(
+        keyword,
+        page: page,
+        cancelToken: cancelToken,
+      );
       final list = response.data.list.map((item) {
         return ComicSearchResult(
           providerId: providerId,

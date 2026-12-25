@@ -1,12 +1,15 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/data/local/i_local_storage.dart';
 import 'package:mekuru/core/data/local/local_storage_providers.dart';
 import 'package:mekuru/core/data/providers/repository_providers.dart';
+import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
 import 'package:mekuru/core/search/search_query.dart';
 import 'package:mekuru/core/search/search_query_resolver.dart';
+import 'package:mekuru/features/archive/data/providers/local_provider.dart';
 import 'package:mekuru/features/archive/domain/managers/local_library_manager.dart';
 import 'package:mekuru/features/comic/domain/models/comic_base.dart';
 import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
@@ -31,6 +34,7 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
   late ILocalStorage<dynamic> _tagsBox;
 
   ComicSearchSession? _activeSearchSession;
+  CancelToken? _activeSearchCancelToken;
   int _requestGeneration = 0;
   bool _isDisposed = false;
 
@@ -51,7 +55,7 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
         (_tagsBox.get(_activeTagsKey) as List?)?.cast<String>() ?? <String>[];
     final loadedExcludeMode = _tagsBox.get(_isExcludeModeKey) as bool? ?? false;
 
-    if (arg == 'local') {
+    if (arg == LocalProvider.providerIdentifier) {
       final subscription = ref
           .watch(localLibraryManagerProvider)
           .watchLibraryChanges()
@@ -66,6 +70,7 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
     ref.onDispose(() {
       _isDisposed = true;
       _requestGeneration++;
+      _cancelActiveSearchToken();
       _activeSearchSession = null;
     });
 
@@ -162,6 +167,7 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
     if (_isDisposed) return;
     final generation = ++_requestGeneration;
     final previewQuery = SearchQuery.literal(rawQuery);
+    _cancelActiveSearchToken();
     _activeSearchSession = null;
 
     state = state.copyWith(
@@ -217,7 +223,16 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
     ref.read(notificationProvider.notifier).showInfo('已重置標籤過濾');
   }
 
+  void _cancelActiveSearchToken() {
+    final token = _activeSearchCancelToken;
+    if (token != null && !token.isCancelled) {
+      token.cancel('ExploreNotifier request preempted');
+    }
+    _activeSearchCancelToken = null;
+  }
+
   void _resetSearchSessionForCurrentQuery() {
+    _cancelActiveSearchToken();
     final query = state.searchQuery;
     if (query.isNotEmpty) {
       _activeSearchSession = ComicSearchSession(
@@ -248,7 +263,13 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
     final Result<PaginatedResult<IComicItem>, Failure> result;
 
     if (session != null) {
-      final sessionResult = await session.fetchPage(page);
+      final cancelToken = CancelToken();
+      _activeSearchCancelToken = cancelToken;
+      final sessionResult =
+          await session.fetchPage(page, cancelToken: cancelToken);
+      if (identical(_activeSearchCancelToken, cancelToken)) {
+        _activeSearchCancelToken = null;
+      }
       if (_isDisposed || generation != _requestGeneration) return;
 
       late final Result<PaginatedResult<IComicItem>, Failure> unwrapped;
@@ -317,6 +338,7 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
         );
       },
       (failure) {
+        if (failure is CancelledFailure) return;
         ref
             .read(notificationProvider.notifier)
             .showError('載入失敗: ${failure.message}');

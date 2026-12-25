@@ -1,6 +1,7 @@
 class AppRoutes {
   // Main tabs
   static const String library = '/library';
+  static const String search = '/search';
   static const String explore = '/explore';
   static const String archive = '/archive';
   static const String settings = '/settings';

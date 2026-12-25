@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,11 +15,13 @@ import 'package:mekuru/features/archive/data/sources/archive_storage.dart';
 import 'package:mekuru/features/archive/domain/managers/i_local_library_manager.dart';
 import 'package:mekuru/features/archive/domain/managers/local_library_manager.dart';
 import 'package:mekuru/features/comic/data/repositories/comic_source_repository.dart';
+import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 import 'package:mekuru/features/comic/domain/repositories/i_comic_repository.dart';
 import 'package:mekuru/features/explore/presentation/pages/explore_page.dart';
 import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
@@ -91,8 +94,9 @@ class _FakeRepo implements IComicRepository {
   Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
     String providerId,
     String keyword,
-    int page,
-  ) async =>
+    int page, {
+    CancelToken? cancelToken,
+  }) async =>
       const Success(PaginatedResult(items: [], page: 1, hasNext: false));
 
   @override
@@ -131,16 +135,66 @@ List<ComicExploreResult> _makeExplorePage(
   );
 }
 
+class _StubComicProvider implements IComicProvider {
+  @override
+  final ProviderDescriptor descriptor;
+
+  _StubComicProvider(this.descriptor);
+
+  @override
+  String get providerId => descriptor.id;
+  @override
+  String get providerName => descriptor.name;
+  @override
+  List<String> get aliases => descriptor.aliases;
+  @override
+  Future<Uint8List> fetchImageBytes(String url, {CancelToken? cancelToken}) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<ComicDetail, Failure>> getComicDetail(String comicId) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<List<Chapter>, Failure>> getChapterList(String comicId) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<List<ComicPage>, Failure>> getChapterImages(
+          String comicId, String chapterId) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+          String keyword, int page, {CancelToken? cancelToken}) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(
+          int page) =>
+      throw UnimplementedError();
+}
+
 Widget _buildTestApp({
   required _FakeRepo repo,
   _MemoryStorage<dynamic>? tagsBox,
+  ProviderRegistry? registry,
 }) {
   final settingsBox = _MemoryStorage<dynamic>();
-  settingsBox.put('currentSourceId', 'comicwf');
+  settingsBox.put('exploreSourceId', 'comicwf');
+
+  final effectiveRegistry = registry ??
+      (ProviderRegistry()
+        ..register(
+          _StubComicProvider(
+            const ProviderDescriptor(id: 'comicwf', name: 'ComicWF'),
+          ),
+        )
+        ..register(
+          _StubComicProvider(
+            const ProviderDescriptor(id: 'copymg', name: 'CopyMG'),
+          ),
+        ));
 
   return ProviderScope(
     overrides: [
       comicRepositoryProvider.overrideWithValue(repo),
+      providerRegistryProvider.overrideWithValue(effectiveRegistry),
       settingsBoxProvider.overrideWithValue(settingsBox),
       tagsBoxProvider.overrideWithValue(tagsBox ?? _MemoryStorage<dynamic>()),
       appLoggerProvider.overrideWithValue(_NoopLogger()),
@@ -291,12 +345,13 @@ void main() {
       final repo = ComicSourceRepository(registry);
 
       final settingsBox = _MemoryStorage<dynamic>();
-      await settingsBox.put('currentSourceId', 'local');
+      await settingsBox.put('exploreSourceId', 'local');
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             comicRepositoryProvider.overrideWithValue(repo),
+            providerRegistryProvider.overrideWithValue(registry),
             localLibraryManagerProvider.overrideWithValue(libManager),
             settingsBoxProvider.overrideWithValue(settingsBox),
             tagsBoxProvider.overrideWithValue(_MemoryStorage<dynamic>()),
@@ -328,6 +383,50 @@ void main() {
       expect(find.text('进击的巨人'), findsOneWidget);
       expect(find.text('進擊的番外'), findsOneWidget);
       expect(find.text('火影忍者'), findsNothing);
+    });
+
+    testWidgets(
+        'source switch button in AppBar opens bottom sheet drawer and switches explore source',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = _FakeRepo()
+        ..onExplore = (providerId, page) async {
+          return Success(PaginatedResult(
+            items: [
+              ComicExploreResult(
+                comicId: '${providerId}_1',
+                providerId: providerId,
+                title: 'From $providerId',
+                coverUrl: '',
+              ),
+            ],
+            page: page,
+            hasNext: false,
+          ));
+        };
+
+      await tester.pumpWidget(_buildTestApp(repo: repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('ComicWF'), findsOneWidget);
+      expect(find.text('From comicwf'), findsOneWidget);
+
+      // Tap source switch button to open bottom sheet drawer
+      await tester.tap(find.byKey(const Key('explore_source_switch_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('選擇漫畫來源'), findsOneWidget);
+      expect(find.text('CopyMG'), findsOneWidget);
+
+      // Select CopyMG in drawer
+      await tester.tap(find.text('CopyMG'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('From copymg'), findsOneWidget);
     });
   });
 }

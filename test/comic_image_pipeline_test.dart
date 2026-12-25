@@ -11,6 +11,7 @@ import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 
 class MockCacheManager implements IComicCacheManager {
   final Map<String, Uint8List> memoryStorage = {};
@@ -78,6 +79,9 @@ class MockComicProvider implements IComicProvider {
   int fetchCallCount = 0;
 
   @override
+  ProviderDescriptor get descriptor =>
+      const ProviderDescriptor(id: 'mock_provider', name: 'Mock');
+  @override
   String get providerId => 'mock_provider';
   @override
   List<String> get aliases => [];
@@ -112,7 +116,7 @@ class MockComicProvider implements IComicProvider {
       throw UnimplementedError();
   @override
   Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
-          String keyword, int page) async =>
+          String keyword, int page, {CancelToken? cancelToken}) async =>
       throw UnimplementedError();
   @override
   Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(

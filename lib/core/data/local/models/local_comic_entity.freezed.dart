@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$LocalComicEntity {
 
- String get providerId; String get comicId; String get title; String get coverUrl; List<String> get tags; String get author; String get description; List<String> get chapterIds; List<LocalChapterEntity> get chapters; DateTime get archivedAt;
+ String get archiveId; String get originProviderId; String get originComicId; String get title; String get coverPath; List<String> get tags; String get author; String get description; List<LocalChapterEntity> get chapters; DateTime get archivedAt;
 /// Create a copy of LocalComicEntity
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $LocalComicEntityCopyWith<LocalComicEntity> get copyWith => _$LocalComicEntityCo
 @override
 bool operator ==(Object other) {
   final _this = this as LocalComicEntity;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LocalComicEntity&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.description, _this.description) || other.description == _this.description)&&const DeepCollectionEquality().equals(other.chapterIds, _this.chapterIds)&&const DeepCollectionEquality().equals(other.chapters, _this.chapters)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LocalComicEntity&&(identical(other.archiveId, _this.archiveId) || other.archiveId == _this.archiveId)&&(identical(other.originProviderId, _this.originProviderId) || other.originProviderId == _this.originProviderId)&&(identical(other.originComicId, _this.originComicId) || other.originComicId == _this.originComicId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.coverPath, _this.coverPath) || other.coverPath == _this.coverPath)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.description, _this.description) || other.description == _this.description)&&const DeepCollectionEquality().equals(other.chapters, _this.chapters)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LocalComicEntity;
-  return Object.hash(runtimeType,_this.providerId,_this.comicId,_this.title,_this.coverUrl,const DeepCollectionEquality().hash(_this.tags),_this.author,_this.description,const DeepCollectionEquality().hash(_this.chapterIds),const DeepCollectionEquality().hash(_this.chapters),_this.archivedAt);
+  return Object.hash(runtimeType,_this.archiveId,_this.originProviderId,_this.originComicId,_this.title,_this.coverPath,const DeepCollectionEquality().hash(_this.tags),_this.author,_this.description,const DeepCollectionEquality().hash(_this.chapters),_this.archivedAt);
 }
 
 @override
 String toString() {
   final _this = this as LocalComicEntity;
-  return 'LocalComicEntity(providerId: ${_this.providerId}, comicId: ${_this.comicId}, title: ${_this.title}, coverUrl: ${_this.coverUrl}, tags: ${_this.tags}, author: ${_this.author}, description: ${_this.description}, chapterIds: ${_this.chapterIds}, chapters: ${_this.chapters}, archivedAt: ${_this.archivedAt})';
+  return 'LocalComicEntity(archiveId: ${_this.archiveId}, originProviderId: ${_this.originProviderId}, originComicId: ${_this.originComicId}, title: ${_this.title}, coverPath: ${_this.coverPath}, tags: ${_this.tags}, author: ${_this.author}, description: ${_this.description}, chapters: ${_this.chapters}, archivedAt: ${_this.archivedAt})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $LocalComicEntityCopyWith<$Res>  {
   factory $LocalComicEntityCopyWith(LocalComicEntity value, $Res Function(LocalComicEntity) _then) = _$LocalComicEntityCopyWithImpl;
 @useResult
 $Res call({
- String providerId, String comicId, String title, String coverUrl, List<String> tags, String author, String description, List<String> chapterIds, List<LocalChapterEntity> chapters, DateTime archivedAt
+ String archiveId, String originProviderId, String originComicId, String title, String coverPath, List<String> tags, String author, String description, List<LocalChapterEntity> chapters, DateTime archivedAt
 });
 
 
@@ -71,17 +71,17 @@ class _$LocalComicEntityCopyWithImpl<$Res>
 
 /// Create a copy of LocalComicEntity
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? providerId = null,Object? comicId = null,Object? title = null,Object? coverUrl = null,Object? tags = null,Object? author = null,Object? description = null,Object? chapterIds = null,Object? chapters = null,Object? archivedAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? archiveId = null,Object? originProviderId = null,Object? originComicId = null,Object? title = null,Object? coverPath = null,Object? tags = null,Object? author = null,Object? description = null,Object? chapters = null,Object? archivedAt = null,}) {
   return _then(LocalComicEntity(
-providerId: null == providerId ? _self.providerId : providerId // ignore: cast_nullable_to_non_nullable
-as String,comicId: null == comicId ? _self.comicId : comicId // ignore: cast_nullable_to_non_nullable
+archiveId: null == archiveId ? _self.archiveId : archiveId // ignore: cast_nullable_to_non_nullable
+as String,originProviderId: null == originProviderId ? _self.originProviderId : originProviderId // ignore: cast_nullable_to_non_nullable
+as String,originComicId: null == originComicId ? _self.originComicId : originComicId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
-as String,coverUrl: null == coverUrl ? _self.coverUrl : coverUrl // ignore: cast_nullable_to_non_nullable
+as String,coverPath: null == coverPath ? _self.coverPath : coverPath // ignore: cast_nullable_to_non_nullable
 as String,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
 as List<String>,author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,chapterIds: null == chapterIds ? _self.chapterIds : chapterIds // ignore: cast_nullable_to_non_nullable
-as List<String>,chapters: null == chapters ? _self.chapters : chapters // ignore: cast_nullable_to_non_nullable
+as String,chapters: null == chapters ? _self.chapters : chapters // ignore: cast_nullable_to_non_nullable
 as List<LocalChapterEntity>,archivedAt: null == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
@@ -168,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String providerId,  String comicId,  String title,  String coverUrl,  List<String> tags,  String author,  String description,  List<String> chapterIds,  List<LocalChapterEntity> chapters,  DateTime archivedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String archiveId,  String originProviderId,  String originComicId,  String title,  String coverPath,  List<String> tags,  String author,  String description,  List<LocalChapterEntity> chapters,  DateTime archivedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LocalComicEntity() when $default != null:
-return $default(_that.providerId,_that.comicId,_that.title,_that.coverUrl,_that.tags,_that.author,_that.description,_that.chapterIds,_that.chapters,_that.archivedAt);case _:
+return $default(_that.archiveId,_that.originProviderId,_that.originComicId,_that.title,_that.coverPath,_that.tags,_that.author,_that.description,_that.chapters,_that.archivedAt);case _:
   return orElse();
 
 }
@@ -189,10 +189,10 @@ return $default(_that.providerId,_that.comicId,_that.title,_that.coverUrl,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String providerId,  String comicId,  String title,  String coverUrl,  List<String> tags,  String author,  String description,  List<String> chapterIds,  List<LocalChapterEntity> chapters,  DateTime archivedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String archiveId,  String originProviderId,  String originComicId,  String title,  String coverPath,  List<String> tags,  String author,  String description,  List<LocalChapterEntity> chapters,  DateTime archivedAt)  $default,) {final _that = this;
 switch (_that) {
 case _LocalComicEntity():
-return $default(_that.providerId,_that.comicId,_that.title,_that.coverUrl,_that.tags,_that.author,_that.description,_that.chapterIds,_that.chapters,_that.archivedAt);case _:
+return $default(_that.archiveId,_that.originProviderId,_that.originComicId,_that.title,_that.coverPath,_that.tags,_that.author,_that.description,_that.chapters,_that.archivedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -209,10 +209,10 @@ return $default(_that.providerId,_that.comicId,_that.title,_that.coverUrl,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String providerId,  String comicId,  String title,  String coverUrl,  List<String> tags,  String author,  String description,  List<String> chapterIds,  List<LocalChapterEntity> chapters,  DateTime archivedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String archiveId,  String originProviderId,  String originComicId,  String title,  String coverPath,  List<String> tags,  String author,  String description,  List<LocalChapterEntity> chapters,  DateTime archivedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _LocalComicEntity() when $default != null:
-return $default(_that.providerId,_that.comicId,_that.title,_that.coverUrl,_that.tags,_that.author,_that.description,_that.chapterIds,_that.chapters,_that.archivedAt);case _:
+return $default(_that.archiveId,_that.originProviderId,_that.originComicId,_that.title,_that.coverPath,_that.tags,_that.author,_that.description,_that.chapters,_that.archivedAt);case _:
   return null;
 
 }
@@ -223,14 +223,15 @@ return $default(_that.providerId,_that.comicId,_that.title,_that.coverUrl,_that.
 /// @nodoc
 @JsonSerializable()
 
-class _LocalComicEntity implements LocalComicEntity {
-  const _LocalComicEntity({required this.providerId, required this.comicId, required this.title, required this.coverUrl,  List<String> tags = const [], this.author = '', this.description = '',  List<String> chapterIds = const [],  List<LocalChapterEntity> chapters = const [], required this.archivedAt}): _tags = tags,_chapterIds = chapterIds,_chapters = chapters;
+class _LocalComicEntity extends LocalComicEntity {
+  const _LocalComicEntity({required this.archiveId, required this.originProviderId, required this.originComicId, required this.title, this.coverPath = '',  List<String> tags = const [], this.author = '', this.description = '',  List<LocalChapterEntity> chapters = const [], required this.archivedAt}): _tags = tags,_chapters = chapters,super._();
   factory _LocalComicEntity.fromJson(Map<String, dynamic> json) => _$LocalComicEntityFromJson(json);
 
-@override final  String providerId;
-@override final  String comicId;
+@override final  String archiveId;
+@override final  String originProviderId;
+@override final  String originComicId;
 @override final  String title;
-@override final  String coverUrl;
+@override@JsonKey() final  String coverPath;
  final  List<String> _tags;
 @override@JsonKey() List<String> get tags {
   if (_tags is EqualUnmodifiableListView) return _tags;
@@ -240,13 +241,6 @@ class _LocalComicEntity implements LocalComicEntity {
 
 @override@JsonKey() final  String author;
 @override@JsonKey() final  String description;
- final  List<String> _chapterIds;
-@override@JsonKey() List<String> get chapterIds {
-  if (_chapterIds is EqualUnmodifiableListView) return _chapterIds;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_chapterIds);
-}
-
  final  List<LocalChapterEntity> _chapters;
 @override@JsonKey() List<LocalChapterEntity> get chapters {
   if (_chapters is EqualUnmodifiableListView) return _chapters;
@@ -269,18 +263,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LocalComicEntity&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&const DeepCollectionEquality().equals(other.tags, _tags)&&(identical(other.author, author) || other.author == author)&&(identical(other.description, description) || other.description == description)&&const DeepCollectionEquality().equals(other.chapterIds, _chapterIds)&&const DeepCollectionEquality().equals(other.chapters, _chapters)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LocalComicEntity&&(identical(other.archiveId, archiveId) || other.archiveId == archiveId)&&(identical(other.originProviderId, originProviderId) || other.originProviderId == originProviderId)&&(identical(other.originComicId, originComicId) || other.originComicId == originComicId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverPath, coverPath) || other.coverPath == coverPath)&&const DeepCollectionEquality().equals(other.tags, _tags)&&(identical(other.author, author) || other.author == author)&&(identical(other.description, description) || other.description == description)&&const DeepCollectionEquality().equals(other.chapters, _chapters)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,providerId,comicId,title,coverUrl,const DeepCollectionEquality().hash(_tags),author,description,const DeepCollectionEquality().hash(_chapterIds),const DeepCollectionEquality().hash(_chapters),archivedAt);
+    return Object.hash(runtimeType,archiveId,originProviderId,originComicId,title,coverPath,const DeepCollectionEquality().hash(_tags),author,description,const DeepCollectionEquality().hash(_chapters),archivedAt);
 }
 
 @override
 String toString() {
-    return 'LocalComicEntity(providerId: $providerId, comicId: $comicId, title: $title, coverUrl: $coverUrl, tags: $tags, author: $author, description: $description, chapterIds: $chapterIds, chapters: $chapters, archivedAt: $archivedAt)';
+    return 'LocalComicEntity(archiveId: $archiveId, originProviderId: $originProviderId, originComicId: $originComicId, title: $title, coverPath: $coverPath, tags: $tags, author: $author, description: $description, chapters: $chapters, archivedAt: $archivedAt)';
 }
 
 
@@ -291,7 +285,7 @@ abstract mixin class _$LocalComicEntityCopyWith<$Res> implements $LocalComicEnti
   factory _$LocalComicEntityCopyWith(_LocalComicEntity value, $Res Function(_LocalComicEntity) _then) = __$LocalComicEntityCopyWithImpl;
 @override @useResult
 $Res call({
- String providerId, String comicId, String title, String coverUrl, List<String> tags, String author, String description, List<String> chapterIds, List<LocalChapterEntity> chapters, DateTime archivedAt
+ String archiveId, String originProviderId, String originComicId, String title, String coverPath, List<String> tags, String author, String description, List<LocalChapterEntity> chapters, DateTime archivedAt
 });
 
 
@@ -308,17 +302,17 @@ class __$LocalComicEntityCopyWithImpl<$Res>
 
 /// Create a copy of LocalComicEntity
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? providerId = null,Object? comicId = null,Object? title = null,Object? coverUrl = null,Object? tags = null,Object? author = null,Object? description = null,Object? chapterIds = null,Object? chapters = null,Object? archivedAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? archiveId = null,Object? originProviderId = null,Object? originComicId = null,Object? title = null,Object? coverPath = null,Object? tags = null,Object? author = null,Object? description = null,Object? chapters = null,Object? archivedAt = null,}) {
   return _then(_LocalComicEntity(
-providerId: null == providerId ? _self.providerId : providerId // ignore: cast_nullable_to_non_nullable
-as String,comicId: null == comicId ? _self.comicId : comicId // ignore: cast_nullable_to_non_nullable
+archiveId: null == archiveId ? _self.archiveId : archiveId // ignore: cast_nullable_to_non_nullable
+as String,originProviderId: null == originProviderId ? _self.originProviderId : originProviderId // ignore: cast_nullable_to_non_nullable
+as String,originComicId: null == originComicId ? _self.originComicId : originComicId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
-as String,coverUrl: null == coverUrl ? _self.coverUrl : coverUrl // ignore: cast_nullable_to_non_nullable
+as String,coverPath: null == coverPath ? _self.coverPath : coverPath // ignore: cast_nullable_to_non_nullable
 as String,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
 as List<String>,author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,chapterIds: null == chapterIds ? _self._chapterIds : chapterIds // ignore: cast_nullable_to_non_nullable
-as List<String>,chapters: null == chapters ? _self._chapters : chapters // ignore: cast_nullable_to_non_nullable
+as String,chapters: null == chapters ? _self._chapters : chapters // ignore: cast_nullable_to_non_nullable
 as List<LocalChapterEntity>,archivedAt: null == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));

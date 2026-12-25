@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/cache/comic_disk_cache_manager.dart';
 import 'package:mekuru/core/cache/i_comic_cache_manager.dart';
 import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 
 /// App 級漫畫影像原始資料管線。
 ///
@@ -77,8 +78,9 @@ class ComicImagePipeline {
     CacheCategory category = CacheCategory.page,
   }) async {
     final key = _buildKey(provider.providerId, url, category);
+    final isLocalOrigin = provider.descriptor.origin == ProviderOrigin.local;
 
-    if (!forceNetwork) {
+    if (!forceNetwork && !isLocalOrigin) {
       final pendingBytes = _pendingDiskWrites[key];
       if (pendingBytes != null && pendingBytes.length >= _minValidImageBytes) {
         return pendingBytes;
@@ -175,7 +177,8 @@ class ComicImagePipeline {
     debugPrint(
         '[ComicImagePipeline] Downloaded ${bytes.length} bytes in ${sw.elapsedMilliseconds}ms for $url');
 
-    if (bytes.length >= _minValidImageBytes) {
+    if (provider.descriptor.origin != ProviderOrigin.local &&
+        bytes.length >= _minValidImageBytes) {
       final key = _buildKey(provider.providerId, url, category);
       _pendingDiskWrites[key] = bytes;
       cacheManager
@@ -204,13 +207,15 @@ class ComicImagePipeline {
     CancelToken? cancelToken,
     CacheCategory category = CacheCategory.page,
   }) async {
-    debugPrint(
-        '[ComicImagePipeline] Purging corrupted cache and refetching fresh bytes for $url');
-    _pendingDiskWrites.remove(_buildKey(provider.providerId, url, category));
-    try {
-      await cacheManager.remove(provider.providerId, url, category: category);
-    } catch (e) {
-      debugPrint('[ComicImagePipeline] Failed to remove cache for $url: $e');
+    if (provider.descriptor.origin != ProviderOrigin.local) {
+      debugPrint(
+          '[ComicImagePipeline] Purging corrupted cache and refetching fresh bytes for $url');
+      _pendingDiskWrites.remove(_buildKey(provider.providerId, url, category));
+      try {
+        await cacheManager.remove(provider.providerId, url, category: category);
+      } catch (e) {
+        debugPrint('[ComicImagePipeline] Failed to remove cache for $url: $e');
+      }
     }
 
     return getImageBytes(

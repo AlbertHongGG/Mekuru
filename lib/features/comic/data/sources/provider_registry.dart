@@ -7,8 +7,8 @@ import 'package:mekuru/features/comic/data/sources/copymg/copymg_provider.dart';
 import 'package:mekuru/features/comic/data/sources/manwa/manwa_provider.dart';
 import 'package:mekuru/features/comic/data/sources/guazi/guazi_provider.dart';
 import 'package:mekuru/core/data/local/local_storage_providers.dart';
-import 'package:mekuru/features/archive/domain/managers/local_library_manager.dart';
 import 'package:mekuru/features/archive/data/providers/local_provider.dart';
+import 'package:mekuru/features/archive/data/repositories/local_archive_repository.dart';
 
 class ProviderRegistry {
   final Map<String, IComicProvider> _providers = {};
@@ -60,14 +60,14 @@ class ProviderRegistry {
 // Riverpod provider for the registry
 final providerRegistryProvider = Provider<ProviderRegistry>((ref) {
   final apiClient = ref.watch(apiClientProvider);
-  final libManager = ref.watch(localLibraryManagerProvider);
-  final mediaStorage = ref.watch(mediaStorageProvider);
-  
+  final archiveRepo = ref.watch(localArchiveRepositoryProvider);
+  final mediaStorage = ref.watch(archiveMediaStorageProvider);
+
   return ProviderRegistry()
     ..register(ComicWFProvider(apiClient))
     ..register(WebtoonProvider(apiClient))
     ..register(CopyMGProvider(apiClient))
     ..register(ManwaProvider(apiClient))
     ..register(GuaziProvider(apiClient))
-    ..register(LocalProvider(libManager, mediaStorage));
+    ..register(LocalProvider(archiveRepo, mediaStorage));
 });

@@ -300,29 +300,26 @@ class LocalComicEntityAdapter extends TypeAdapter<LocalComicEntity> {
 
   @override
   LocalComicEntity read(BinaryReader reader) {
-    final providerId = reader.readString();
-    final comicId = reader.readString();
+    final archiveId = reader.readString();
+    final originProviderId = reader.readString();
+    final originComicId = reader.readString();
     final title = reader.readString();
-    final coverUrl = reader.readString();
+    final coverPath = reader.readString();
     final tags = reader.readStringList();
     final author = reader.readString();
     final description = reader.readString();
-    final chapterIds = reader.readStringList();
     final archivedAt = DateTime.fromMillisecondsSinceEpoch(reader.readInt());
-
-    final hasChapters = reader.readBool();
-    final chaptersList = hasChapters ? reader.readList() : [];
-    final chapters = chaptersList.cast<LocalChapterEntity>();
+    final chapters = reader.readList().cast<LocalChapterEntity>();
 
     return LocalComicEntity(
-      providerId: providerId,
-      comicId: comicId,
+      archiveId: archiveId,
+      originProviderId: originProviderId,
+      originComicId: originComicId,
       title: title,
-      coverUrl: coverUrl,
+      coverPath: coverPath,
       tags: tags,
       author: author,
       description: description,
-      chapterIds: chapterIds,
       chapters: chapters,
       archivedAt: archivedAt,
     );
@@ -331,18 +328,16 @@ class LocalComicEntityAdapter extends TypeAdapter<LocalComicEntity> {
   @override
   void write(BinaryWriter writer, LocalComicEntity obj) {
     writer
-      ..writeString(obj.providerId)
-      ..writeString(obj.comicId)
+      ..writeString(obj.archiveId)
+      ..writeString(obj.originProviderId)
+      ..writeString(obj.originComicId)
       ..writeString(obj.title)
-      ..writeString(obj.coverUrl)
+      ..writeString(obj.coverPath)
       ..writeStringList(obj.tags)
       ..writeString(obj.author)
       ..writeString(obj.description)
-      ..writeStringList(obj.chapterIds)
-      ..writeInt(obj.archivedAt.millisecondsSinceEpoch);
-      
-    writer.writeBool(true);
-    writer.writeList(obj.chapters);
+      ..writeInt(obj.archivedAt.millisecondsSinceEpoch)
+      ..writeList(obj.chapters);
   }
 }
 
@@ -354,10 +349,14 @@ class LocalChapterEntityAdapter extends TypeAdapter<LocalChapterEntity> {
   LocalChapterEntity read(BinaryReader reader) {
     final chapterId = reader.readString();
     final title = reader.readString();
+    final order = reader.readInt();
+    final pageCount = reader.readInt();
     final ms = reader.readInt();
     return LocalChapterEntity(
       chapterId: chapterId,
       title: title,
+      order: order,
+      pageCount: pageCount,
       archivedAt: ms == 0 ? null : DateTime.fromMillisecondsSinceEpoch(ms),
     );
   }
@@ -367,6 +366,8 @@ class LocalChapterEntityAdapter extends TypeAdapter<LocalChapterEntity> {
     writer
       ..writeString(obj.chapterId)
       ..writeString(obj.title)
+      ..writeInt(obj.order)
+      ..writeInt(obj.pageCount)
       ..writeInt(obj.archivedAt?.millisecondsSinceEpoch ?? 0);
   }
 }

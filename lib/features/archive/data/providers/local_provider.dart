@@ -1,17 +1,15 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
-import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
-import 'package:mekuru/features/comic/domain/models/comic_models.dart';
-import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
-import 'package:mekuru/features/comic/domain/models/chapter.dart';
-import 'package:mekuru/features/comic/domain/models/page.dart';
-import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
-import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/error/failures.dart';
+import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/features/archive/data/sources/archive_storage.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:mekuru/features/archive/domain/managers/i_local_library_manager.dart';
+import 'package:mekuru/features/archive/domain/repositories/i_local_archive_repository.dart';
+import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
+import 'package:mekuru/features/comic/domain/models/chapter.dart';
+import 'package:mekuru/features/comic/domain/models/comic_models.dart';
+import 'package:mekuru/features/comic/domain/models/page.dart';
+import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
+import 'package:mekuru/features/comic/domain/models/provider_descriptor.dart';
 
 class LocalProvider implements IComicProvider {
   static const String providerIdentifier = 'local';
@@ -22,11 +20,11 @@ class LocalProvider implements IComicProvider {
     defaultEnabledInGlobalSearch: true,
     supportsExplore: true,
   );
-  
-  final ILocalLibraryManager _libraryManager;
-  final IMediaStorage _mediaStorage;
 
-  LocalProvider(this._libraryManager, this._mediaStorage);
+  final ILocalArchiveRepository _archiveRepository;
+  final IArchiveMediaStorage _mediaStorage;
+
+  LocalProvider(this._archiveRepository, this._mediaStorage);
 
   @override
   ProviderDescriptor get descriptor => _descriptor;
@@ -41,10 +39,21 @@ class LocalProvider implements IComicProvider {
   String get providerName => descriptor.name;
 
   @override
-  Future<Uint8List> fetchImageBytes(String url, {CancelToken? cancelToken}) async {
+  Future<Uint8List> fetchImageBytes(
+    String url, {
+    CancelToken? cancelToken,
+  }) async {
+    if (cancelToken?.isCancelled ?? false) {
+      throw DioException(
+        requestOptions: RequestOptions(path: url),
+        type: DioExceptionType.cancel,
+        error: cancelToken?.cancelError,
+      );
+    }
+
     final bytes = await _mediaStorage.readImage(url);
     if (bytes == null) {
-      throw Exception('Image not found: $url');
+      throw Exception('Local image not found: $url');
     }
     return bytes;
   }
@@ -52,19 +61,21 @@ class LocalProvider implements IComicProvider {
   @override
   Future<Result<ComicDetail, Failure>> getComicDetail(String comicId) async {
     try {
-      final comic = await _libraryManager.getComic(comicId);
+      final comic = await _archiveRepository.getComic(comicId);
       if (comic == null) {
         return const Error(LocalComicNotFoundFailure());
       }
-      return Success(ComicDetail(
-        providerId: 'local',
-        comicId: comic.comicId,
-        title: comic.title,
-        coverUrl: comic.coverUrl,
-        author: comic.author,
-        tags: comic.tags,
-        description: comic.description,
-      ));
+      return Success(
+        ComicDetail(
+          providerId: providerIdentifier,
+          comicId: comic.archiveId,
+          title: comic.title,
+          coverUrl: comic.coverPath,
+          author: comic.author,
+          tags: comic.tags,
+          description: comic.description,
+        ),
+      );
     } catch (e) {
       return Error(ProviderFailure(e.toString()));
     }
@@ -73,30 +84,31 @@ class LocalProvider implements IComicProvider {
   @override
   Future<Result<List<Chapter>, Failure>> getChapterList(String comicId) async {
     try {
-      final comic = await _libraryManager.getComic(comicId);
+      final comic = await _archiveRepository.getComic(comicId);
       if (comic == null) {
         return const Error(LocalComicNotFoundFailure());
       }
-      final List<Chapter> chapters = [];
-      for (int i = 0; i < comic.chapterIds.length; i++) {
-        final id = comic.chapterIds[i];
-        final localCh = comic.chapters.where((c) => c.chapterId == id).firstOrNull;
-        
-        String? publishedAt;
-        if (localCh != null) {
-          final dt = localCh.archivedAt;
-          if (dt != null) {
-            publishedAt = "${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}";
-          }
-        }
 
-        chapters.add(Chapter(
-          id: id,
-          title: localCh?.title ?? 'Chapter $id',
-          order: i + 1,
+      final archivedChapters = comic.chapters
+          .where((c) => c.isArchived)
+          .toList()
+        ..sort((a, b) => a.order.compareTo(b.order));
+
+      final chapters = archivedChapters.map((localCh) {
+        final dt = localCh.archivedAt;
+        final publishedAt = dt == null
+            ? null
+            : '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} '
+                '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+
+        return Chapter(
+          id: localCh.chapterId,
+          title: localCh.title,
+          order: localCh.order,
           publishedAt: publishedAt,
-        ));
-      }
+        );
+      }).toList(growable: false);
+
       return Success(chapters);
     } catch (e) {
       return Error(ProviderFailure(e.toString()));
@@ -104,31 +116,31 @@ class LocalProvider implements IComicProvider {
   }
 
   @override
-  Future<Result<List<ComicPage>, Failure>> getChapterImages(String comicId, String chapterId) async {
+  Future<Result<List<ComicPage>, Failure>> getChapterImages(
+    String comicId,
+    String chapterId,
+  ) async {
     try {
-      final comic = await _libraryManager.getComic(comicId);
-      if (comic == null) return Error(ProviderFailure('Comic not found'));
-      
-      final base = await getApplicationDocumentsDirectory();
-      final dir = Directory('${base.path}/archives/${comic.providerId}/$comicId/$chapterId');
-      
-      if (!await dir.exists()) {
-        return Error(ProviderFailure('Chapter not downloaded completely or missing'));
+      final comic = await _archiveRepository.getComic(comicId);
+      if (comic == null) {
+        return const Error(LocalComicNotFoundFailure());
       }
-      
-      final files = dir.listSync().whereType<File>().toList();
-      files.sort((a, b) {
-        final aName = a.uri.pathSegments.last.split('.').first;
-        final bName = b.uri.pathSegments.last.split('.').first;
-        return (int.tryParse(aName) ?? 0).compareTo((int.tryParse(bName) ?? 0));
-      });
-      
-      final pages = files.map((f) {
-        final index = int.tryParse(f.uri.pathSegments.last.split('.').first) ?? 0;
-        final relPath = '${comic.providerId}/$comicId/$chapterId/${f.uri.pathSegments.last}';
-        return ComicPage(index: index, imageUrl: relPath); 
-      }).toList();
-      
+
+      final pagePaths = await _mediaStorage.listChapterPages(
+        comic.archiveId,
+        chapterId,
+      );
+      if (pagePaths.isEmpty) {
+        return const Error(
+          ProviderFailure('Chapter not downloaded completely or missing'),
+        );
+      }
+
+      final pages = [
+        for (int i = 0; i < pagePaths.length; i++)
+          ComicPage(index: i, imageUrl: pagePaths[i]),
+      ];
+
       return Success(pages);
     } catch (e) {
       return Error(ProviderFailure(e.toString()));
@@ -146,23 +158,27 @@ class LocalProvider implements IComicProvider {
     }
     try {
       if (page > 1) {
-        return Success(PaginatedResult<ComicSearchResult>(
-          items: const [],
-          page: page,
-          hasNext: false,
-        ));
+        return Success(
+          PaginatedResult<ComicSearchResult>(
+            items: const [],
+            page: page,
+            hasNext: false,
+          ),
+        );
       }
 
       final normalized = keyword.trim().toLowerCase();
       if (normalized.isEmpty) {
-        return Success(PaginatedResult<ComicSearchResult>(
-          items: const [],
-          page: page,
-          hasNext: false,
-        ));
+        return Success(
+          PaginatedResult<ComicSearchResult>(
+            items: const [],
+            page: page,
+            hasNext: false,
+          ),
+        );
       }
 
-      final comics = await _libraryManager.getAllComics();
+      final comics = await _archiveRepository.getAllComics();
       final matches = comics
           .where(
             (c) =>
@@ -172,40 +188,55 @@ class LocalProvider implements IComicProvider {
           .map(
             (c) => ComicSearchResult(
               providerId: providerIdentifier,
-              comicId: c.comicId,
+              comicId: c.archiveId,
               title: c.title,
-              coverUrl: c.coverUrl,
+              coverUrl: c.coverPath,
               tags: c.tags,
             ),
           )
           .toList(growable: false);
 
-      return Success(PaginatedResult<ComicSearchResult>(
-        items: matches,
-        page: 1,
-        hasNext: false,
-      ));
+      return Success(
+        PaginatedResult<ComicSearchResult>(
+          items: matches,
+          page: 1,
+          hasNext: false,
+        ),
+      );
     } catch (e) {
       return Error(ProviderFailure(e.toString()));
     }
   }
 
   @override
-  Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(int page) async {
+  Future<Result<PaginatedResult<ComicExploreResult>, Failure>> exploreComics(
+    int page,
+  ) async {
     try {
-      final comics = await _libraryManager.getAllComics();
-      // Optionally sort by archivedAt or keep natural order
-      final results = comics.map((c) => ComicExploreResult(
-        providerId: 'local',
-        comicId: c.comicId,
-        title: c.title,
-        coverUrl: c.coverUrl,
-      )).toList();
-      
+      if (page > 1) {
+        return Success(
+          PaginatedResult(items: const [], hasNext: false, page: page),
+        );
+      }
+
+      final comics = (await _archiveRepository.getAllComics()).toList()
+        ..sort((a, b) => b.archivedAt.compareTo(a.archivedAt));
+
+      final results = comics
+          .map(
+            (c) => ComicExploreResult(
+              providerId: providerIdentifier,
+              comicId: c.archiveId,
+              title: c.title,
+              coverUrl: c.coverPath,
+              tags: c.tags,
+            ),
+          )
+          .toList(growable: false);
+
       return Success(PaginatedResult(items: results, hasNext: false, page: 1));
     } catch (e) {
       return Error(ProviderFailure(e.toString()));
     }
   }
-
 }

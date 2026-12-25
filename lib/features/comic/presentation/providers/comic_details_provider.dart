@@ -1,16 +1,17 @@
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/data/providers/repository_providers.dart';
-import 'package:mekuru/features/library/data/repositories/user_interaction_repository.dart';
-import 'package:mekuru/features/comic/domain/models/comic_models.dart';
+import 'package:mekuru/core/error/failures.dart';
+import 'package:mekuru/core/error/result.dart';
+import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
+import 'package:mekuru/features/archive/data/providers/local_provider.dart';
+import 'package:mekuru/features/archive/domain/services/archive_package_service.dart';
+import 'package:mekuru/features/archive/presentation/providers/archive_coordinator.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/chapter_sequence.dart';
-import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
+import 'package:mekuru/features/comic/domain/models/comic_models.dart';
+import 'package:mekuru/features/library/data/repositories/user_interaction_repository.dart';
 import 'package:mekuru/features/library/domain/models/comic_record.dart';
-import 'package:mekuru/features/archive/data/providers/local_provider.dart';
-
-import 'package:mekuru/features/archive/domain/managers/local_library_manager.dart';
-import 'package:mekuru/features/archive/presentation/providers/archive_provider.dart';
-import 'package:mekuru/features/archive/domain/services/archive_backup_service.dart';
 
 class ComicDetailsState {
   final bool isLoading;
@@ -47,7 +48,8 @@ class ComicDetailsState {
       chapters: chapters ?? this.chapters,
       interaction: interaction ?? this.interaction,
       error: error ?? this.error,
-      isChapterSortDescending: isChapterSortDescending ?? this.isChapterSortDescending,
+      isChapterSortDescending:
+          isChapterSortDescending ?? this.isChapterSortDescending,
     );
   }
 }
@@ -63,50 +65,58 @@ class ComicDetailsNotifier extends Notifier<ComicDetailsState> {
     return ComicDetailsState();
   }
 
-  Future<int?> checkLocalUpdate() async {
-    if (arg.providerId != 'local') return null;
+  Future<String?> startArchiveDownload() async {
+    if (arg.providerId == LocalProvider.providerIdentifier) return null;
     try {
-      final libraryManager = ref.read(localLibraryManagerProvider);
-      final localComic = await libraryManager.getComic(arg.comicId);
-      if (localComic == null) return null;
-      
-      final originalProviderId = localComic.providerId;
-      final addedCount = await ref.read(archiveProvider.notifier).checkUpdate(originalProviderId, arg.comicId);
-      
-      if (addedCount != null && addedCount > 0) {
-         // Reload details to reflect new chapters potentially
-         await loadDetails();
+      await ref
+          .read(archiveCoordinatorProvider.notifier)
+          .enqueueDownload(arg.providerId, arg.comicId);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<int?> checkLocalUpdate() async {
+    if (arg.providerId != LocalProvider.providerIdentifier) return null;
+    try {
+      final addedCount = await ref
+          .read(archiveCoordinatorProvider.notifier)
+          .enqueueUpdate(arg.comicId);
+      if (addedCount > 0) {
+        await loadDetails();
       }
       return addedCount;
-    } catch (e) {
+    } catch (_) {
       return null;
     }
   }
 
-  Future<void> exportLocalComic(String selectedDirectory) async {
-    if (arg.providerId != 'local') return;
-    
-    final libraryManager = ref.read(localLibraryManagerProvider);
-    final localComic = await libraryManager.getComic(arg.comicId);
-    if (localComic == null) {
-      ref.read(notificationProvider.notifier).showError('漫畫不存在');
-      return;
+  Future<Result<File, Failure>> exportLocalComic(
+    String selectedDirectory, {
+    ArchiveTransferProgressCallback? onProgress,
+  }) async {
+    if (arg.providerId != LocalProvider.providerIdentifier) {
+      return const Error(BackupFailure('僅支援匯出本地封存漫畫'));
     }
-    
-    final service = ref.read(archiveBackupServiceProvider);
-    await service.exportSingleComic(localComic.providerId, arg.comicId, selectedDirectory);
+    return ref.read(archivePackageServiceProvider).exportSingleComic(
+          arg.comicId,
+          selectedDirectory,
+          onProgress: onProgress,
+        );
   }
 
-  Future<void> confirmDeleteLocalComic() async {
-    if (arg.providerId != LocalProvider.providerIdentifier) return;
+  Future<bool> confirmDeleteLocalComic() async {
+    if (arg.providerId != LocalProvider.providerIdentifier) return false;
     try {
-      final libraryManager = ref.read(localLibraryManagerProvider);
-      final localComic = await libraryManager.getComic(arg.comicId);
-      if (localComic == null) return;
-      await libraryManager.deleteComic(localComic.providerId, arg.comicId);
+      await ref
+          .read(archiveCoordinatorProvider.notifier)
+          .deleteArchivedComic(arg.comicId);
       ref.read(notificationProvider.notifier).showSuccess('本地漫畫已刪除');
+      return true;
     } catch (e) {
       ref.read(notificationProvider.notifier).showError('刪除失敗: $e');
+      return false;
     }
   }
 
@@ -116,25 +126,28 @@ class ComicDetailsNotifier extends Notifier<ComicDetailsState> {
       final sourceRepo = ref.read(comicRepositoryProvider);
       final interactionRepo = ref.read(userInteractionRepositoryProvider);
 
-      final comicResult = await sourceRepo.getComic(arg.providerId, arg.comicId);
-      final chapterResult = await sourceRepo.getChapters(arg.providerId, arg.comicId);
+      final comicResult =
+          await sourceRepo.getComic(arg.providerId, arg.comicId);
+      final chapterResult =
+          await sourceRepo.getChapters(arg.providerId, arg.comicId);
 
       final comic = comicResult.getOrThrow();
       final chapters = chapterResult.getOrThrow();
 
       // Update metadata with canonical chapter list information
-      await interactionRepo.updateMetadata(arg.providerId, comic, chapters: chapters);
-      if (!ref.mounted) return;
+      await interactionRepo.updateMetadata(
+        arg.providerId,
+        comic,
+        chapters: chapters,
+      );
 
       // Start watching the interaction stream
-      final sub = interactionRepo.watchInteraction(
-        providerId: arg.providerId, 
-        comicId: arg.comicId
-      ).listen((record) {
-        if (!ref.mounted) return;
+      final sub = interactionRepo
+          .watchInteraction(providerId: arg.providerId, comicId: arg.comicId)
+          .listen((record) {
         state = state.copyWith(interaction: record);
       });
-      ref.onDispose(() => sub.cancel());
+      ref.onDispose(sub.cancel);
 
       state = state.copyWith(
         isLoading: false,
@@ -142,7 +155,6 @@ class ComicDetailsNotifier extends Notifier<ComicDetailsState> {
         chapters: chapters,
       );
     } catch (e) {
-      if (!ref.mounted) return;
       state = state.copyWith(isLoading: false, error: e.toString());
       ref.read(notificationProvider.notifier).showError('載入漫畫詳情失敗: $e');
     }
@@ -156,7 +168,7 @@ class ComicDetailsNotifier extends Notifier<ComicDetailsState> {
 
   Future<void> toggleFavorite() async {
     final interactionRepo = ref.read(userInteractionRepositoryProvider);
-    
+
     final isFavorite = state.interaction?.isFavorite ?? false;
     final newFavoriteStatus = !isFavorite;
     final comic = state.comic;
@@ -164,18 +176,17 @@ class ComicDetailsNotifier extends Notifier<ComicDetailsState> {
 
     try {
       await interactionRepo.toggleFavorite(
-        providerId: arg.providerId, 
+        providerId: arg.providerId,
         comicId: arg.comicId,
-        comic: comic, 
-        isFavorite: newFavoriteStatus
+        comic: comic,
+        isFavorite: newFavoriteStatus,
       );
-      // Re-fetch interaction
       final interaction = await interactionRepo.getInteraction(
-        providerId: arg.providerId, 
-        comicId: arg.comicId
+        providerId: arg.providerId,
+        comicId: arg.comicId,
       );
       state = state.copyWith(interaction: interaction);
-      
+
       final notif = ref.read(notificationProvider.notifier);
       if (newFavoriteStatus) {
         notif.showSuccess('已加入書庫');
@@ -186,7 +197,6 @@ class ComicDetailsNotifier extends Notifier<ComicDetailsState> {
       ref.read(notificationProvider.notifier).showError('操作失敗: $e');
     }
   }
-
 }
 
 final comicDetailsProvider = NotifierProvider.autoDispose.family<

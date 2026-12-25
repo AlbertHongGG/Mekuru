@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$LocalChapterEntity {
 
- String get chapterId; String get title; DateTime? get archivedAt;
+ String get chapterId; String get title; int get order; int get pageCount; DateTime? get archivedAt;
 /// Create a copy of LocalChapterEntity
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $LocalChapterEntityCopyWith<LocalChapterEntity> get copyWith => _$LocalChapterEn
 @override
 bool operator ==(Object other) {
   final _this = this as LocalChapterEntity;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LocalChapterEntity&&(identical(other.chapterId, _this.chapterId) || other.chapterId == _this.chapterId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LocalChapterEntity&&(identical(other.chapterId, _this.chapterId) || other.chapterId == _this.chapterId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.order, _this.order) || other.order == _this.order)&&(identical(other.pageCount, _this.pageCount) || other.pageCount == _this.pageCount)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LocalChapterEntity;
-  return Object.hash(runtimeType,_this.chapterId,_this.title,_this.archivedAt);
+  return Object.hash(runtimeType,_this.chapterId,_this.title,_this.order,_this.pageCount,_this.archivedAt);
 }
 
 @override
 String toString() {
   final _this = this as LocalChapterEntity;
-  return 'LocalChapterEntity(chapterId: ${_this.chapterId}, title: ${_this.title}, archivedAt: ${_this.archivedAt})';
+  return 'LocalChapterEntity(chapterId: ${_this.chapterId}, title: ${_this.title}, order: ${_this.order}, pageCount: ${_this.pageCount}, archivedAt: ${_this.archivedAt})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $LocalChapterEntityCopyWith<$Res>  {
   factory $LocalChapterEntityCopyWith(LocalChapterEntity value, $Res Function(LocalChapterEntity) _then) = _$LocalChapterEntityCopyWithImpl;
 @useResult
 $Res call({
- String chapterId, String title, DateTime? archivedAt
+ String chapterId, String title, int order, int pageCount, DateTime? archivedAt
 });
 
 
@@ -71,11 +71,13 @@ class _$LocalChapterEntityCopyWithImpl<$Res>
 
 /// Create a copy of LocalChapterEntity
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? chapterId = null,Object? title = null,Object? archivedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? chapterId = null,Object? title = null,Object? order = null,Object? pageCount = null,Object? archivedAt = freezed,}) {
   return _then(LocalChapterEntity(
 chapterId: null == chapterId ? _self.chapterId : chapterId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
-as String,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
+as String,order: null == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
+as int,pageCount: null == pageCount ? _self.pageCount : pageCount // ignore: cast_nullable_to_non_nullable
+as int,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -161,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String chapterId,  String title,  DateTime? archivedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String chapterId,  String title,  int order,  int pageCount,  DateTime? archivedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LocalChapterEntity() when $default != null:
-return $default(_that.chapterId,_that.title,_that.archivedAt);case _:
+return $default(_that.chapterId,_that.title,_that.order,_that.pageCount,_that.archivedAt);case _:
   return orElse();
 
 }
@@ -182,10 +184,10 @@ return $default(_that.chapterId,_that.title,_that.archivedAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String chapterId,  String title,  DateTime? archivedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String chapterId,  String title,  int order,  int pageCount,  DateTime? archivedAt)  $default,) {final _that = this;
 switch (_that) {
 case _LocalChapterEntity():
-return $default(_that.chapterId,_that.title,_that.archivedAt);case _:
+return $default(_that.chapterId,_that.title,_that.order,_that.pageCount,_that.archivedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +204,10 @@ return $default(_that.chapterId,_that.title,_that.archivedAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String chapterId,  String title,  DateTime? archivedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String chapterId,  String title,  int order,  int pageCount,  DateTime? archivedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _LocalChapterEntity() when $default != null:
-return $default(_that.chapterId,_that.title,_that.archivedAt);case _:
+return $default(_that.chapterId,_that.title,_that.order,_that.pageCount,_that.archivedAt);case _:
   return null;
 
 }
@@ -216,12 +218,14 @@ return $default(_that.chapterId,_that.title,_that.archivedAt);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _LocalChapterEntity implements LocalChapterEntity {
-  const _LocalChapterEntity({required this.chapterId, required this.title, this.archivedAt});
+class _LocalChapterEntity extends LocalChapterEntity {
+  const _LocalChapterEntity({required this.chapterId, required this.title, required this.order, this.pageCount = 0, this.archivedAt}): super._();
   factory _LocalChapterEntity.fromJson(Map<String, dynamic> json) => _$LocalChapterEntityFromJson(json);
 
 @override final  String chapterId;
 @override final  String title;
+@override final  int order;
+@override@JsonKey() final  int pageCount;
 @override final  DateTime? archivedAt;
 
 /// Create a copy of LocalChapterEntity
@@ -237,18 +241,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LocalChapterEntity&&(identical(other.chapterId, chapterId) || other.chapterId == chapterId)&&(identical(other.title, title) || other.title == title)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LocalChapterEntity&&(identical(other.chapterId, chapterId) || other.chapterId == chapterId)&&(identical(other.title, title) || other.title == title)&&(identical(other.order, order) || other.order == order)&&(identical(other.pageCount, pageCount) || other.pageCount == pageCount)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,chapterId,title,archivedAt);
+    return Object.hash(runtimeType,chapterId,title,order,pageCount,archivedAt);
 }
 
 @override
 String toString() {
-    return 'LocalChapterEntity(chapterId: $chapterId, title: $title, archivedAt: $archivedAt)';
+    return 'LocalChapterEntity(chapterId: $chapterId, title: $title, order: $order, pageCount: $pageCount, archivedAt: $archivedAt)';
 }
 
 
@@ -259,7 +263,7 @@ abstract mixin class _$LocalChapterEntityCopyWith<$Res> implements $LocalChapter
   factory _$LocalChapterEntityCopyWith(_LocalChapterEntity value, $Res Function(_LocalChapterEntity) _then) = __$LocalChapterEntityCopyWithImpl;
 @override @useResult
 $Res call({
- String chapterId, String title, DateTime? archivedAt
+ String chapterId, String title, int order, int pageCount, DateTime? archivedAt
 });
 
 
@@ -276,11 +280,13 @@ class __$LocalChapterEntityCopyWithImpl<$Res>
 
 /// Create a copy of LocalChapterEntity
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? chapterId = null,Object? title = null,Object? archivedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? chapterId = null,Object? title = null,Object? order = null,Object? pageCount = null,Object? archivedAt = freezed,}) {
   return _then(_LocalChapterEntity(
 chapterId: null == chapterId ? _self.chapterId : chapterId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
-as String,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
+as String,order: null == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
+as int,pageCount: null == pageCount ? _self.pageCount : pageCount // ignore: cast_nullable_to_non_nullable
+as int,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }

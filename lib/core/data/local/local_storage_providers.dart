@@ -38,15 +38,19 @@ final systemLogsBoxProvider = Provider<ILocalStorage<SystemLogEntry>>((ref) {
   );
 });
 
-final localLibraryStorageProvider = Provider<ILocalLibraryStorage>((ref) {
-  return HiveLocalLibraryStorage(Hive.box<LocalComicEntity>(DatabaseManager.boxArchiveComics));
+final localArchiveStorageProvider = Provider<ILocalArchiveStorage>((ref) {
+  return HiveLocalArchiveStorage(
+    Hive.box<LocalComicEntity>(DatabaseManager.boxArchiveComics),
+  );
 });
 
 final archiveTaskStorageProvider = Provider<IArchiveTaskStorage>((ref) {
-  return HiveArchiveTaskStorage(Hive.box<ArchiveTask>(DatabaseManager.boxArchiveTasks));
+  return HiveArchiveTaskStorage(
+    Hive.box<ArchiveTask>(DatabaseManager.boxArchiveTasks),
+  );
 });
 
-final mediaStorageProvider = Provider<IMediaStorage>((ref) {
-  return FileSystemMediaStorage();
+final archiveMediaStorageProvider = Provider<IArchiveMediaStorage>((ref) {
+  return FileSystemArchiveMediaStorage();
 });
 

@@ -5,12 +5,18 @@ part 'local_chapter_entity.g.dart';
 
 @freezed
 abstract class LocalChapterEntity with _$LocalChapterEntity {
+  const LocalChapterEntity._();
+
   const factory LocalChapterEntity({
     required String chapterId,
     required String title,
+    required int order,
+    @Default(0) int pageCount,
     DateTime? archivedAt,
   }) = _LocalChapterEntity;
 
-  factory LocalChapterEntity.fromJson(Map<String, dynamic> json) => 
+  bool get isArchived => archivedAt != null;
+
+  factory LocalChapterEntity.fromJson(Map<String, dynamic> json) =>
       _$LocalChapterEntityFromJson(json);
 }

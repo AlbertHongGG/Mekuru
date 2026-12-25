@@ -10,7 +10,7 @@ import 'package:mekuru/core/notifications/presentation/controllers/notification_
 import 'package:mekuru/core/search/search_query.dart';
 import 'package:mekuru/core/search/search_query_resolver.dart';
 import 'package:mekuru/features/archive/data/providers/local_provider.dart';
-import 'package:mekuru/features/archive/domain/managers/local_library_manager.dart';
+import 'package:mekuru/features/archive/data/repositories/local_archive_repository.dart';
 import 'package:mekuru/features/comic/domain/models/comic_base.dart';
 import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
@@ -61,8 +61,8 @@ class ExploreNotifier extends Notifier<ExploreFeedState> {
 
     if (arg == LocalProvider.providerIdentifier) {
       final subscription = ref
-          .watch(localLibraryManagerProvider)
-          .watchLibraryChanges()
+          .watch(localArchiveRepositoryProvider)
+          .watchChanges()
           .listen((_) {
         if (!_isDisposed) {
           refresh();

@@ -12,9 +12,9 @@ import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/search/chinese_conversion_service.dart';
 import 'package:mekuru/core/search/opencc_conversion_engine.dart';
 import 'package:mekuru/features/archive/data/providers/local_provider.dart';
+import 'package:mekuru/features/archive/data/repositories/local_archive_repository.dart';
 import 'package:mekuru/features/archive/data/sources/archive_storage.dart';
-import 'package:mekuru/features/archive/domain/managers/i_local_library_manager.dart';
-import 'package:mekuru/features/archive/domain/managers/local_library_manager.dart';
+import 'package:mekuru/features/archive/domain/repositories/i_local_archive_repository.dart';
 import 'package:mekuru/features/comic/data/repositories/comic_source_repository.dart';
 import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
@@ -329,34 +329,37 @@ void main() {
 
       final localComics = [
         LocalComicEntity(
-          providerId: 'copymg',
-          comicId: 'l1',
+          archiveId: 'copymg_l1',
+          originProviderId: 'copymg',
+          originComicId: 'l1',
           title: '进击的巨人',
           author: '谏山创',
-          coverUrl: '',
+          coverPath: '',
           archivedAt: DateTime(2025, 1, 1),
         ),
         LocalComicEntity(
-          providerId: 'webtoon',
-          comicId: 'l2',
+          archiveId: 'webtoon_l2',
+          originProviderId: 'webtoon',
+          originComicId: 'l2',
           title: '進擊的番外',
           author: '諫山創',
-          coverUrl: '',
+          coverPath: '',
           archivedAt: DateTime(2025, 1, 2),
         ),
         LocalComicEntity(
-          providerId: 'manwa',
-          comicId: 'l3',
+          archiveId: 'manwa_l3',
+          originProviderId: 'manwa',
+          originComicId: 'l3',
           title: '火影忍者',
           author: '岸本齊史',
-          coverUrl: '',
+          coverPath: '',
           archivedAt: DateTime(2025, 1, 3),
         ),
       ];
 
-      final libManager = _StubLocalLibraryManager(localComics);
+      final archiveRepo = _StubLocalArchiveRepository(localComics);
       final registry = ProviderRegistry()
-        ..register(LocalProvider(libManager, _StubMediaStorage()));
+        ..register(LocalProvider(archiveRepo, _StubArchiveMediaStorage()));
       final repo = ComicSourceRepository(registry);
 
       final settingsBox = _MemoryStorage<dynamic>();
@@ -367,7 +370,7 @@ void main() {
           overrides: [
             comicRepositoryProvider.overrideWithValue(repo),
             providerRegistryProvider.overrideWithValue(registry),
-            localLibraryManagerProvider.overrideWithValue(libManager),
+            localArchiveRepositoryProvider.overrideWithValue(archiveRepo),
             settingsBoxProvider.overrideWithValue(settingsBox),
             tagsBoxProvider.overrideWithValue(_MemoryStorage<dynamic>()),
             appLoggerProvider.overrideWithValue(_NoopLogger()),
@@ -476,49 +479,63 @@ void main() {
   });
 }
 
-class _StubLocalLibraryManager implements ILocalLibraryManager {
+class _StubLocalArchiveRepository implements ILocalArchiveRepository {
   final List<LocalComicEntity> comics;
-  _StubLocalLibraryManager(this.comics);
+  _StubLocalArchiveRepository(this.comics);
 
   @override
   Future<List<LocalComicEntity>> getAllComics() async => comics;
 
   @override
-  Future<LocalComicEntity?> getComic(String comicId) async =>
-      comics.where((c) => c.comicId == comicId).firstOrNull;
+  Future<LocalComicEntity?> getComic(String archiveId) async =>
+      comics.where((c) => c.archiveId == archiveId).firstOrNull;
+
+  @override
+  Future<bool> hasComic(String archiveId) async =>
+      comics.any((c) => c.archiveId == archiveId);
 
   @override
   Future<void> saveComic(LocalComicEntity comic) async {}
 
   @override
-  Future<void> deleteComic(String providerId, String comicId) async {}
+  Future<void> deleteComicRecord(String archiveId) async {}
 
   @override
-  Stream<LibraryChangeEvent> watchLibraryChanges() => const Stream.empty();
+  Stream<ArchiveChangeEvent> watchChanges() => const Stream.empty();
 }
 
-class _StubMediaStorage implements IMediaStorage {
+class _StubArchiveMediaStorage implements IArchiveMediaStorage {
   @override
-  Future<String> saveImage(
-    String providerId,
-    String comicId,
+  Future<String> saveCover(String archiveId, Uint8List bytes) async => '';
+
+  @override
+  Future<String> savePage(
+    String archiveId,
     String chapterId,
     int pageIndex,
     Uint8List bytes,
-    String ext,
   ) async =>
       '';
+
+  @override
+  Future<List<String>> listChapterPages(
+    String archiveId,
+    String chapterId,
+  ) async =>
+      const [];
 
   @override
   Future<Uint8List?> readImage(String relativePath) async => null;
 
   @override
-  Future<void> deleteMedia(String providerId, String comicId) async {}
+  Future<void> deleteComicMedia(String archiveId) async {}
 
   @override
-  Future<String> getBaseDirectory() async => '';
+  Future<void> deleteChapterMedia(String archiveId, String chapterId) async {}
 
   @override
-  Future<String> getComicDirectory(String providerId, String comicId) async =>
-      '';
+  Future<String> getBaseDirectoryPath() async => '';
+
+  @override
+  Future<String> getComicDirectoryPath(String archiveId) async => '';
 }

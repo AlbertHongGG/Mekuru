@@ -1,19 +1,21 @@
 import 'dart:ui';
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:mekuru/core/theme/app_colors.dart';
+import 'package:mekuru/core/data/local/models/local_comic_entity.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
-import 'package:mekuru/features/comic/presentation/providers/comic_details_provider.dart';
-import 'package:mekuru/features/archive/presentation/providers/archive_provider.dart';
-import 'package:mekuru/features/comic/presentation/widgets/chapter_list_bottom_sheet.dart';
+import 'package:mekuru/core/theme/app_colors.dart';
+import 'package:mekuru/core/widgets/app_confirm_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/comic_image.dart';
 import 'package:mekuru/core/widgets/expandable_text.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:mekuru/features/archive/presentation/widgets/backup_task_dialog.dart';
-import 'package:mekuru/features/archive/presentation/providers/backup_task_provider.dart';
-import 'package:mekuru/core/widgets/app_confirm_bottom_sheet.dart';
+import 'package:mekuru/features/archive/data/providers/local_provider.dart';
+import 'package:mekuru/features/archive/domain/models/archive_task.dart';
+import 'package:mekuru/features/archive/presentation/providers/archive_coordinator.dart';
+import 'package:mekuru/features/archive/presentation/widgets/archive_transfer_dialog.dart';
+import 'package:mekuru/features/comic/presentation/providers/comic_details_provider.dart';
+import 'package:mekuru/features/comic/presentation/widgets/chapter_list_bottom_sheet.dart';
 
 class ComicDetailsPage extends ConsumerWidget {
   final String providerId;
@@ -91,6 +93,7 @@ class ComicDetailsPage extends ConsumerWidget {
     }
 
     final comic = state.comic!;
+    final isLocal = providerId == LocalProvider.providerIdentifier;
     final isFavorite = state.interaction?.isFavorite ?? false;
     final lastReadChapterId = state.interaction?.lastReadChapterId;
 
@@ -151,25 +154,15 @@ class ComicDetailsPage extends ConsumerWidget {
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 pinned: true,
-                leading: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Material(
-                    color: Colors.black.withValues(alpha: 0.4),
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
-                      onPressed: () => context.pop(),
-                    ),
-                  ),
-                ),
+                automaticallyImplyLeading: false,
                 actions: [
-                  if (providerId == 'local')
+                  if (isLocal)
                     _buildActionButton(
                       icon: Icons.update_rounded,
                       onPressed: () async {
-                        final notificationCtrl = ref.read(notificationProvider.notifier);
-                        final added = await ref.read(comicDetailsProvider((providerId: providerId, comicId: comicId)).notifier).checkLocalUpdate();
+                        final notificationCtrl =
+                            ref.read(notificationProvider.notifier);
+                        final added = await notifier.checkLocalUpdate();
                         if (added == null) {
                           notificationCtrl.showError('檢查更新失敗');
                         } else if (added == 0) {
@@ -179,24 +172,43 @@ class ComicDetailsPage extends ConsumerWidget {
                         }
                       },
                     ),
-                  if (providerId != 'local')
+                  if (!isLocal)
                     Consumer(
                       builder: (context, ref, _) {
-                        final archiveState = ref.watch(archiveProvider);
-                        final originalProviderId = comic.providerId;
-                        final isQueued = archiveState.tasks.any((t) => t.comicId == comicId && t.providerId == (providerId == 'local' ? originalProviderId : providerId));
-                        
+                        final archiveId = LocalComicEntity.buildArchiveId(
+                          providerId,
+                          comicId,
+                        );
+                        final tasks = ref.watch(archiveCoordinatorProvider);
+                        final isQueued = tasks.any(
+                          (t) =>
+                              t.taskId == archiveId &&
+                              t.status != ArchiveTaskStatus.completed,
+                        );
+                        final isArchived = ref
+                                .watch(isComicArchivedProvider(archiveId))
+                                .value ??
+                            false;
+
                         return _buildActionButton(
-                          icon: isQueued ? Icons.cloud_done_rounded : Icons.download_rounded,
-                          color: isQueued ? Colors.greenAccent : Colors.white,
+                          icon: (isQueued || isArchived)
+                              ? Icons.cloud_done_rounded
+                              : Icons.download_rounded,
+                          color: (isQueued || isArchived)
+                              ? Colors.greenAccent
+                              : Colors.white,
                           onPressed: () async {
-                            final notificationCtrl = ref.read(notificationProvider.notifier);
+                            final notificationCtrl =
+                                ref.read(notificationProvider.notifier);
                             if (isQueued) {
                               notificationCtrl.showInfo('已在下載佇列');
                               return;
                             }
-                            final targetProvider = providerId == 'local' ? originalProviderId : providerId;
-                            final error = await ref.read(archiveProvider.notifier).startDownload(targetProvider, comicId);
+                            if (isArchived) {
+                              notificationCtrl.showInfo('此漫畫已封存於本地');
+                              return;
+                            }
+                            final error = await notifier.startArchiveDownload();
                             if (error == null) {
                               notificationCtrl.showSuccess('已加入下載任務');
                             } else {
@@ -206,45 +218,61 @@ class ComicDetailsPage extends ConsumerWidget {
                         );
                       },
                     ),
-                  if (providerId == 'local')
+                  if (isLocal)
                     _buildActionButton(
                       icon: Icons.ios_share_rounded,
                       onPressed: () async {
-                        final selectedDirectory = await FilePicker.getDirectoryPath(dialogTitle: '選擇匯出資料夾');
-                        if (selectedDirectory != null) {
-                          if (!context.mounted) return;
-                          final notificationCtrl = ref.read(notificationProvider.notifier);
-                          await runWithBackupDialog(context, ref, () async {
-                            await ref.read(comicDetailsProvider((providerId: providerId, comicId: comicId)).notifier).exportLocalComic(selectedDirectory);
-                          });
-                          
-                          final backupState = ref.read(backupTaskProvider);
-                          if (backupState.error != null) {
-                            notificationCtrl.showError('匯出漫畫失敗: ${backupState.error}');
-                          } else {
-                            notificationCtrl.showSuccess('漫畫匯出完成');
-                          }
+                        final selectedDirectory =
+                            await FilePicker.getDirectoryPath(
+                          dialogTitle: '選擇匯出資料夾',
+                        );
+                        if (selectedDirectory == null || !context.mounted) {
+                          return;
                         }
+                        final notificationCtrl =
+                            ref.read(notificationProvider.notifier);
+                        final result = await runWithArchiveTransferDialog(
+                          context: context,
+                          initialMessage: '準備匯出漫畫...',
+                          task: (onProgress) => notifier.exportLocalComic(
+                            selectedDirectory,
+                            onProgress: onProgress,
+                          ),
+                        );
+                        if (!context.mounted) return;
+                        result.fold(
+                          (_) => notificationCtrl.showSuccess('漫畫匯出完成'),
+                          (failure) => notificationCtrl
+                              .showError('匯出漫畫失敗: ${failure.message}'),
+                        );
                       },
                     ),
                   _buildActionButton(
-                    icon: isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    icon: isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
                     color: isFavorite ? Colors.redAccent : Colors.white,
                     onPressed: () => notifier.toggleFavorite(),
                   ),
                   _buildActionButton(
                     icon: Icons.format_list_bulleted_rounded,
-                    onPressed: () => _showChapterList(context, ref, state, notifier),
+                    onPressed: () =>
+                        _showChapterList(context, ref, state, notifier),
                   ),
-                  if (providerId == 'local')
+                  if (isLocal)
                     _buildActionButton(
                       icon: Icons.delete_outline_rounded,
                       color: Colors.redAccent,
-                      padding: const EdgeInsets.only(left: 4.0, right: 12.0, top: 8.0, bottom: 8.0),
-                      onPressed: () => _showDeleteBottomSheet(context, ref, comicId),
+                      padding: const EdgeInsets.only(
+                        left: 4.0,
+                        right: 12.0,
+                        top: 8.0,
+                        bottom: 8.0,
+                      ),
+                      onPressed: () =>
+                          _showDeleteBottomSheet(context, ref, comicId),
                     ),
-                  if (providerId != 'local')
-                    const SizedBox(width: 8.0),
+                  if (!isLocal) const SizedBox(width: 8.0),
                 ],
               ),
               
@@ -561,11 +589,14 @@ class ComicDetailsPage extends ConsumerWidget {
       confirmText: '滑動以刪除',
       onConfirmed: (ctx) async {
         Navigator.pop(ctx);
-        await ref
-            .read(comicDetailsProvider((providerId: 'local', comicId: comicId))
-                .notifier)
+        final deleted = await ref
+            .read(
+              comicDetailsProvider(
+                (providerId: LocalProvider.providerIdentifier, comicId: comicId),
+              ).notifier,
+            )
             .confirmDeleteLocalComic();
-        if (context.mounted) {
+        if (deleted && context.mounted) {
           context.pop();
         }
       },

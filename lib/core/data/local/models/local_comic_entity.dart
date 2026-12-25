@@ -6,19 +6,24 @@ part 'local_comic_entity.g.dart';
 
 @freezed
 abstract class LocalComicEntity with _$LocalComicEntity {
+  const LocalComicEntity._();
+
+  static String buildArchiveId(String originProviderId, String originComicId) =>
+      '${originProviderId}_$originComicId';
+
   const factory LocalComicEntity({
-    required String providerId,
-    required String comicId,
+    required String archiveId,
+    required String originProviderId,
+    required String originComicId,
     required String title,
-    required String coverUrl,
+    @Default('') String coverPath,
     @Default([]) List<String> tags,
     @Default('') String author,
     @Default('') String description,
-    @Default([]) List<String> chapterIds,
     @Default([]) List<LocalChapterEntity> chapters,
     required DateTime archivedAt,
   }) = _LocalComicEntity;
 
-  factory LocalComicEntity.fromJson(Map<String, dynamic> json) => 
+  factory LocalComicEntity.fromJson(Map<String, dynamic> json) =>
       _$LocalComicEntityFromJson(json);
 }

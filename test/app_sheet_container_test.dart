@@ -5,6 +5,8 @@ import 'package:mekuru/core/widgets/app_confirm_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/app_multi_select_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/app_sheet_action_tile.dart';
 import 'package:mekuru/core/widgets/app_sheet_container.dart';
+import 'package:mekuru/core/widgets/app_switch.dart';
+import 'package:mekuru/core/widgets/app_toggle_bottom_sheet.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:mekuru/features/comic/presentation/widgets/chapter_list_bottom_sheet.dart';
@@ -59,6 +61,30 @@ void main() {
       expect(find.byType(AppSheetContainer), findsOneWidget);
       final compactStyleB = findTitleStyle(tester, '徹底刪除漫畫');
       expect(compactStyleB, compactStyleA);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AppToggleBottomSheet<String>(
+              title: '搜尋來源',
+              enabledValues: const {'a'},
+              items: [
+                AppBottomSheetItemData(
+                  title: '選項 A',
+                  leadingIcon: Icons.wifi_rounded,
+                  value: 'a',
+                ),
+              ],
+              onToggle: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(AppSheetContainer), findsOneWidget);
+      expect(find.byType(AppSwitch), findsOneWidget);
+      final compactStyleC = findTitleStyle(tester, '搜尋來源');
+      expect(compactStyleC, compactStyleA);
     });
 
     testWidgets(

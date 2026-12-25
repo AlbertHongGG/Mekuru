@@ -9,6 +9,7 @@ import 'package:mekuru/core/data/providers/repository_providers.dart';
 import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/search/chinese_conversion_service.dart';
+import 'package:mekuru/core/widgets/app_switch.dart';
 import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
@@ -232,12 +233,13 @@ void main() {
         findsNothing,
       );
 
-      // Open unified multi-select pill sheet and toggle off CopyMG
+      // Open toggle source drawer (same layout as Explore source sheet + AppSwitch)
       await tester.tap(find.byKey(const Key('global_search_source_button')));
       await tester.pumpAndSettle();
 
       expect(find.text('搜尋來源'), findsOneWidget);
-      // Tap CopyMG pill inside the bottom sheet to disable it
+      expect(find.byType(AppSwitch), findsNWidgets(2));
+      // Tap CopyMG row inside the bottom sheet to toggle it off
       await tester.tap(find.text('CopyMG').last);
       await tester.pumpAndSettle();
 

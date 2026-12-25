@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/routes/app_routes.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
-import 'package:mekuru/core/widgets/app_multi_select_bottom_sheet.dart';
+import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/app_sheet_container.dart';
+import 'package:mekuru/core/widgets/app_toggle_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_footer.dart';
 import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
 import 'package:mekuru/core/widgets/provider_ui_meta.dart';
@@ -64,7 +65,7 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
   void _openSourceFilterSheet(BuildContext context) {
     AppSheetContainer.show(
       context: context,
-      maxHeightFactor: 0.8,
+      maxHeightFactor: 0.75,
       builder: (_) => Consumer(
         builder: (context, ref, _) {
           final registry = ref.watch(providerRegistryProvider);
@@ -72,17 +73,13 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
           final disabledIds = ref.watch(searchSourcePreferenceProvider);
           final prefNotifier =
               ref.read(searchSourcePreferenceProvider.notifier);
-          final slots = ref.watch(
-            globalSearchProvider.select((s) => s.providerSlots),
-          );
 
-          final options = providers
+          final items = providers
               .map(
-                (p) => AppSelectOption<String>(
+                (p) => AppBottomSheetItemData<String>(
+                  title: p.providerName,
+                  leadingIcon: ProviderUiMeta.iconOf(p.providerId),
                   value: p.providerId,
-                  label: p.providerName,
-                  icon: ProviderUiMeta.iconOf(p.providerId),
-                  hasAlert: slots[p.providerId]?.isFailed ?? false,
                 ),
               )
               .toList(growable: false);
@@ -92,15 +89,11 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
               .where((id) => !disabledIds.contains(id))
               .toSet();
 
-          return AppMultiSelectBottomSheet<String>(
+          return AppToggleBottomSheet<String>(
             title: '搜尋來源',
-            options: options,
-            selectedValues: enabledValues,
+            items: items,
+            enabledValues: enabledValues,
             onToggle: prefNotifier.toggle,
-            onReset: disabledIds.isNotEmpty ? prefNotifier.reset : null,
-            resetIcon: Icons.restart_alt_rounded,
-            resetTooltip: '全部啟用',
-            emptyMessage: '尚無可用來源',
           );
         },
       ),

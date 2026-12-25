@@ -10,8 +10,6 @@ import 'package:mekuru/core/widgets/app_sheet_container.dart';
 import 'package:mekuru/core/widgets/app_toggle_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_footer.dart';
 import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
-import 'package:mekuru/core/widgets/immersive_scaffold.dart';
-import 'package:mekuru/core/widgets/premium_config_header.dart';
 import 'package:mekuru/core/widgets/provider_ui_meta.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/search/presentation/providers/global_search_provider.dart';
@@ -20,7 +18,7 @@ import 'package:mekuru/features/search/presentation/providers/search_source_pref
 import 'package:mekuru/features/search/presentation/widgets/search_empty_state_card.dart';
 import 'package:mekuru/features/search/presentation/widgets/search_history_section.dart';
 
-/// 獨立全域搜尋分頁（方案一：編輯感精品卡片流 + 單樹平滑收合）。
+/// 獨立全域搜尋分頁（標準 56px 頂部搜尋列，與書庫／探索維持一致空間軸線）。
 class GlobalSearchPage extends ConsumerStatefulWidget {
   const GlobalSearchPage({super.key});
 
@@ -65,13 +63,12 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
     _controller.text = term;
     _controller.selection = TextSelection.collapsed(offset: term.length);
     _focusNode.requestFocus();
-    setState(() {});
   }
 
   void _clearSearch() {
     _controller.clear();
+    _focusNode.unfocus();
     ref.read(globalSearchProvider.notifier).clear();
-    setState(() {});
   }
 
   void _openSourceFilterSheet(BuildContext context) {
@@ -117,51 +114,28 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
     final state = ref.watch(globalSearchProvider);
     final notifier = ref.read(globalSearchProvider.notifier);
     final disabledIds = ref.watch(searchSourcePreferenceProvider);
-    final isIdle = state.isIdle;
 
-    return ImmersiveScaffold(
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 16,
+        centerTitle: false,
+        title: AppSearchBar(
+          inputKey: const Key('global_search_input'),
+          clearButtonKey: const Key('global_search_clear_button'),
+          controller: _controller,
+          focusNode: _focusNode,
+          alwaysShowClear: !state.isIdle,
+          hintText: '搜尋漫畫名稱、作者...',
+          onSubmitted: _submitSearch,
+          onClear: _clearSearch,
+        ),
+        actions: [
+          _buildSourceFilterAction(context, state, disabledIds),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: Column(
         children: [
-          AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: isIdle
-                ? const PremiumConfigHeader(
-                    title: '全域搜尋',
-                    subtitle: 'GLOBAL SEARCH',
-                    padding: EdgeInsets.fromLTRB(24, 24, 24, 20),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-          Container(
-            height: isIdle ? null : kToolbarHeight,
-            padding: EdgeInsets.only(
-              left: 16,
-              right: 4,
-              bottom: isIdle ? 4 : 0,
-            ),
-            alignment: Alignment.center,
-            child: Row(
-              children: [
-                Expanded(
-                  child: AppSearchBar(
-                    inputKey: const Key('global_search_input'),
-                    clearButtonKey: const Key('global_search_clear_button'),
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    compact: !isIdle,
-                    alwaysShowClear: !isIdle,
-                    hintText: '搜尋漫畫名稱、作者...',
-                    onSubmitted: _submitSearch,
-                    onClear: _clearSearch,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                _buildSourceFilterAction(context, state, disabledIds),
-              ],
-            ),
-          ),
           _buildStatusIndicator(context, state, notifier),
           Expanded(
             child: _buildBody(context, state, notifier),

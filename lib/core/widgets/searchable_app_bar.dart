@@ -151,7 +151,7 @@ class _SearchableAppBarState extends State<SearchableAppBar>
                             final barWidth = lerpDouble(minWidth, maxWidth, t)!;
                             final barRadius = lerpDouble(
                               _collapsedIconWidth / 2,
-                              AppSearchBar.compactRadius,
+                              AppSearchBar.radius,
                               t,
                             )!;
                             final activeIconColor = Color.lerp(
@@ -186,7 +186,7 @@ class _SearchableAppBarState extends State<SearchableAppBar>
                                   alignment: Alignment.centerRight,
                                   child: Container(
                                     width: barWidth,
-                                    height: AppSearchBar.compactHeight,
+                                    height: AppSearchBar.height,
                                     decoration: BoxDecoration(
                                       color: surfaceColor.withValues(alpha: t),
                                       borderRadius:
@@ -220,7 +220,7 @@ class _SearchableAppBarState extends State<SearchableAppBar>
                                           // Search icon: anchored at bar's left edge, doubles as open trigger when collapsed
                                           SizedBox(
                                             width: minWidth,
-                                            height: AppSearchBar.compactHeight,
+                                            height: AppSearchBar.height,
                                             child: IconButton(
                                               key: widget.searchOpenKey,
                                               padding: EdgeInsets.zero,
@@ -266,7 +266,7 @@ class _SearchableAppBarState extends State<SearchableAppBar>
                                                             fontFamily:
                                                                 'Outfit',
                                                             fontSize: AppSearchBar
-                                                                .compactFontSize,
+                                                                .fontSize,
                                                             fontWeight:
                                                                 FontWeight.w500,
                                                             color: isDark
@@ -288,7 +288,7 @@ class _SearchableAppBarState extends State<SearchableAppBar>
                                                               color: hintColor,
                                                               fontSize:
                                                                   AppSearchBar
-                                                                      .compactFontSize,
+                                                                      .fontSize,
                                                               fontWeight:
                                                                   FontWeight
                                                                       .w400,

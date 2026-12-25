@@ -5,14 +5,12 @@ class PremiumConfigHeader extends StatelessWidget {
   final String title;
   final String subtitle;
   final Widget? trailing;
-  final EdgeInsetsGeometry padding;
 
   const PremiumConfigHeader({
     super.key,
     required this.title,
     required this.subtitle,
     this.trailing,
-    this.padding = const EdgeInsets.fromLTRB(24, 44, 24, 32),
   });
 
   @override
@@ -20,7 +18,7 @@ class PremiumConfigHeader extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
-      padding: padding,
+      padding: const EdgeInsets.fromLTRB(24, 44, 24, 32),
       child: Stack(
               clipBehavior: Clip.none,
               children: [

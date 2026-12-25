@@ -201,15 +201,14 @@ void main() {
         };
 
       await tester.pumpWidget(_buildTestApp(repo));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
 
-      // Idle editorial home visible
-      expect(find.text('全域搜尋'), findsOneWidget);
-      expect(find.text('GLOBAL SEARCH'), findsOneWidget);
+      // Standard AppBar with empty state card (no oversized hero header)
+      expect(find.text('GLOBAL SEARCH'), findsNothing);
       expect(find.text('輸入關鍵字開始搜尋'), findsOneWidget);
 
-      // Submit search -> header collapses smoothly
+      // Submit search -> search bar stays pinned in place
+      final barTopBefore = tester.getTopLeft(find.byType(TextField)).dy;
       await tester.enterText(
         find.byKey(const Key('global_search_input')),
         'Naruto',
@@ -217,7 +216,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
 
-      expect(find.text('GLOBAL SEARCH'), findsNothing);
+      expect(tester.getTopLeft(find.byType(TextField)).dy, barTopBefore);
 
       // Unified pool displays ComicWF card with provider badge + partial failure banner
       expect(find.text('Naruto'), findsWidgets);
@@ -295,8 +294,7 @@ void main() {
       ]);
 
       await tester.pumpWidget(_buildTestApp(repo, settingsBox: settingsBox));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
 
       // Shows collapsed 5 items + expand toggle
       expect(find.text('最近搜尋'), findsOneWidget);
@@ -306,14 +304,14 @@ void main() {
 
       // Expand to see remaining items
       await tester.tap(find.byKey(const Key('search_history_toggle_expand')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
       expect(find.text('獵人'), findsOneWidget);
       expect(find.text('鬼滅之刃'), findsOneWidget);
       expect(find.text('收合'), findsOneWidget);
 
       // Tapping fill button populates input without triggering search
       await tester.tap(find.byKey(const ValueKey('history_fill_骷髏')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
       final textField =
           tester.widget<TextField>(find.byKey(const Key('global_search_input')));
       expect(textField.controller?.text, '骷髏');
@@ -324,27 +322,22 @@ void main() {
         find.byKey(const ValueKey('dismiss_鬼滅之刃')),
         const Offset(-400, 0),
       );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
       expect(find.text('鬼滅之刃'), findsNothing);
 
       // Tapping history row triggers immediate search
       await tester.tap(find.text('海賊王'));
       await tester.pumpAndSettle();
       expect(searchedKeywords, contains('海賊王'));
-      expect(find.text('GLOBAL SEARCH'), findsNothing);
 
       // Clear search returns to idle history view
       await tester.tap(find.byKey(const Key('global_search_clear_button')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
       expect(find.text('最近搜尋'), findsOneWidget);
 
       // Clear all history shows empty state card
       await tester.tap(find.byKey(const Key('search_history_clear_all')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
       expect(find.text('最近搜尋'), findsNothing);
       expect(find.text('輸入關鍵字開始搜尋'), findsOneWidget);
     });

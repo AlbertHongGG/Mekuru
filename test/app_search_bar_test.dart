@@ -5,7 +5,7 @@ import 'package:mekuru/core/widgets/app_search_bar.dart';
 void main() {
   group('AppSearchBar Widget Tests', () {
     testWidgets(
-        'toggles compact height, reacts to text for clear button, and triggers submit/clear callbacks',
+        'renders single canonical height, reacts to text for clear button, and triggers submit/clear callbacks',
         (tester) async {
       final controller = TextEditingController();
       final focusNode = FocusNode();
@@ -23,7 +23,6 @@ void main() {
               clearButtonKey: const Key('test_clear'),
               controller: controller,
               focusNode: focusNode,
-              compact: false,
               alwaysShowClear: false,
               onSubmitted: (val) => submittedText = val,
               onClear: () {
@@ -35,9 +34,7 @@ void main() {
         ),
       );
 
-      // Non-compact height is 52 and clear button hidden when empty
-      final nonCompactSize = tester.getSize(find.byType(AppSearchBar));
-      expect(nonCompactSize.height, 52);
+      expect(tester.getSize(find.byType(AppSearchBar)).height, AppSearchBar.height);
       expect(find.byKey(const Key('test_clear')), findsNothing);
 
       // Entering text reveals clear button automatically via ValueListenableBuilder
@@ -55,7 +52,7 @@ void main() {
       expect(find.byKey(const Key('test_clear')), findsNothing);
     });
 
-    testWidgets('alwaysShowClear keeps clear button visible when text is empty in compact mode',
+    testWidgets('alwaysShowClear keeps clear button visible when text is empty',
         (tester) async {
       final controller = TextEditingController();
       final focusNode = FocusNode();
@@ -69,7 +66,6 @@ void main() {
               clearButtonKey: const Key('test_clear'),
               controller: controller,
               focusNode: focusNode,
-              compact: true,
               alwaysShowClear: true,
               onSubmitted: (_) {},
               onClear: () {},
@@ -78,7 +74,7 @@ void main() {
         ),
       );
 
-      expect(tester.getSize(find.byType(AppSearchBar)).height, 44);
+      expect(tester.getSize(find.byType(AppSearchBar)).height, AppSearchBar.height);
       expect(find.byKey(const Key('test_clear')), findsOneWidget);
     });
   });

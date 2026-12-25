@@ -20,7 +20,7 @@ import 'package:mekuru/features/comic/domain/repositories/i_comic_repository.dar
 import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
 import 'package:mekuru/features/search/presentation/providers/global_search_provider.dart';
 import 'package:mekuru/features/search/presentation/providers/search_history_provider.dart';
-import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
+import 'package:mekuru/features/search/presentation/providers/search_source_preference_provider.dart';
 
 class _MemStorage<T> implements ILocalStorage<T> {
   final Map<String, T> _map = {};
@@ -245,8 +245,8 @@ void main() {
 
       // Disable p2 -> zero network calls, immediate removal from pool
       await container
-          .read(settingsProvider.notifier)
-          .toggleGlobalSearchProvider('p2');
+          .read(searchSourcePreferenceProvider.notifier)
+          .toggle('p2');
       expect(repo.callCount, callsAfterSearch);
       expect(
         container.read(globalSearchProvider).items.map((c) => c.providerId),
@@ -255,8 +255,8 @@ void main() {
 
       // Re-enable p2 -> triggers fresh search restoring both providers
       await container
-          .read(settingsProvider.notifier)
-          .toggleGlobalSearchProvider('p2');
+          .read(searchSourcePreferenceProvider.notifier)
+          .toggle('p2');
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(repo.callCount, greaterThan(callsAfterSearch));
       expect(container.read(globalSearchProvider).items.length, 2);

@@ -12,7 +12,7 @@ import 'package:mekuru/features/comic/domain/models/feed_status.dart';
 import 'package:mekuru/features/search/domain/models/provider_slot_status.dart';
 import 'package:mekuru/features/search/domain/services/global_search_session.dart';
 import 'package:mekuru/features/search/presentation/providers/search_history_provider.dart';
-import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
+import 'package:mekuru/features/search/presentation/providers/search_source_preference_provider.dart';
 
 /// 全域單一池子搜尋狀態的單一真相來源（SSOT）。
 @immutable
@@ -109,7 +109,7 @@ class GlobalSearchNotifier extends Notifier<GlobalSearchState> {
     });
 
     ref.listen<Set<String>>(
-      settingsProvider.select((s) => s.disabledGlobalSearchProviderIds),
+      searchSourcePreferenceProvider,
       (previous, next) {
         if (previous == null || setEquals(previous, next)) return;
         _handleDisabledProvidersChanged(previous, next);
@@ -295,8 +295,7 @@ class GlobalSearchNotifier extends Notifier<GlobalSearchState> {
     required int generation,
     required bool isRefresh,
   }) async {
-    final disabledIds =
-        ref.read(settingsProvider).disabledGlobalSearchProviderIds;
+    final disabledIds = ref.read(searchSourcePreferenceProvider);
     final registry = ref.read(providerRegistryProvider);
     final providers = registry
         .getSearchableProviders(disabledIds: disabledIds)

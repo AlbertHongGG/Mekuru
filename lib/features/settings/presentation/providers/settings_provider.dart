@@ -7,7 +7,6 @@ import 'package:mekuru/features/library/domain/models/library_sort_mode.dart';
 class SettingsState {
   final ThemeMode themeMode;
   final String exploreSourceId;
-  final Set<String> disabledGlobalSearchProviderIds;
   final LibrarySortMode librarySortMode;
   final bool enableApiLogging;
   final bool enableSystemLogging;
@@ -15,7 +14,6 @@ class SettingsState {
   const SettingsState({
     required this.themeMode,
     required this.exploreSourceId,
-    this.disabledGlobalSearchProviderIds = const {},
     required this.librarySortMode,
     required this.enableApiLogging,
     required this.enableSystemLogging,
@@ -24,7 +22,6 @@ class SettingsState {
   SettingsState copyWith({
     ThemeMode? themeMode,
     String? exploreSourceId,
-    Set<String>? disabledGlobalSearchProviderIds,
     LibrarySortMode? librarySortMode,
     bool? enableApiLogging,
     bool? enableSystemLogging,
@@ -32,9 +29,6 @@ class SettingsState {
     return SettingsState(
       themeMode: themeMode ?? this.themeMode,
       exploreSourceId: exploreSourceId ?? this.exploreSourceId,
-      disabledGlobalSearchProviderIds: disabledGlobalSearchProviderIds != null
-          ? Set<String>.unmodifiable(disabledGlobalSearchProviderIds)
-          : this.disabledGlobalSearchProviderIds,
       librarySortMode: librarySortMode ?? this.librarySortMode,
       enableApiLogging: enableApiLogging ?? this.enableApiLogging,
       enableSystemLogging: enableSystemLogging ?? this.enableSystemLogging,
@@ -44,8 +38,6 @@ class SettingsState {
 
 class SettingsNotifier extends Notifier<SettingsState> {
   static const String _exploreSourceKey = 'exploreSourceId';
-  static const String _disabledSearchProvidersKey =
-      'disabledGlobalSearchProviderIds';
 
   late ILocalStorage<dynamic> _settingsBox;
 
@@ -64,11 +56,6 @@ class SettingsNotifier extends Notifier<SettingsState> {
     final exploreSourceId =
         _settingsBox.get(_exploreSourceKey) as String? ?? defaultProviderId;
 
-    final rawDisabled = _settingsBox.get(_disabledSearchProvidersKey);
-    final disabledSearchProviders = rawDisabled is List
-        ? Set<String>.unmodifiable(rawDisabled.whereType<String>())
-        : const <String>{};
-
     final sortModeStr =
         _settingsBox.get('librarySortMode') as String? ?? 'added';
     final sortMode = LibrarySortMode.values.firstWhere(
@@ -83,7 +70,6 @@ class SettingsNotifier extends Notifier<SettingsState> {
     return SettingsState(
       themeMode: theme,
       exploreSourceId: exploreSourceId,
-      disabledGlobalSearchProviderIds: disabledSearchProviders,
       librarySortMode: sortMode,
       enableApiLogging: apiLogging,
       enableSystemLogging: systemLogging,
@@ -98,24 +84,6 @@ class SettingsNotifier extends Notifier<SettingsState> {
   Future<void> updateExploreSourceId(String sourceId) async {
     await _settingsBox.put(_exploreSourceKey, sourceId);
     state = state.copyWith(exploreSourceId: sourceId);
-  }
-
-  Future<void> toggleGlobalSearchProvider(String providerId) async {
-    final next = Set<String>.from(state.disabledGlobalSearchProviderIds);
-    if (!next.remove(providerId)) {
-      next.add(providerId);
-    }
-    await setDisabledGlobalSearchProviders(next);
-  }
-
-  Future<void> setDisabledGlobalSearchProviders(Set<String> disabledIds) async {
-    final immutable = Set<String>.unmodifiable(disabledIds);
-    await _settingsBox.put(_disabledSearchProvidersKey, immutable.toList());
-    state = state.copyWith(disabledGlobalSearchProviderIds: immutable);
-  }
-
-  Future<void> resetGlobalSearchProviders() async {
-    await setDisabledGlobalSearchProviders(const {});
   }
 
   Future<void> updateLibrarySortMode(LibrarySortMode mode) async {

@@ -94,14 +94,17 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AppMultiSelectBottomSheet(
+            body: AppMultiSelectBottomSheet<String>(
               title: '篩選標籤',
-              items: const {'奇幻', '冒險'},
-              selectedItems: const {'奇幻'},
+              options: const [
+                AppSelectOption(value: '奇幻', label: '奇幻'),
+                AppSelectOption(value: '冒險', label: '冒險'),
+              ],
+              selectedValues: const {'奇幻'},
               isExcludeMode: false,
-              onToggleItem: (_) {},
+              onToggle: (_) {},
               onToggleMode: () {},
-              onClearAll: () {},
+              onReset: () {},
             ),
           ),
         ),

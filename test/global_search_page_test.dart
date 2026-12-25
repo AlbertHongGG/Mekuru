@@ -201,8 +201,8 @@ void main() {
       await tester.pumpWidget(_buildTestApp(repo));
       await tester.pumpAndSettle();
 
-      // Idle state visible
-      expect(find.text('全域跨來源搜尋'), findsOneWidget);
+      // Idle state visible (concise, zero fluff)
+      expect(find.text('搜尋漫畫'), findsOneWidget);
 
       // Submit search
       await tester.enterText(
@@ -219,7 +219,7 @@ void main() {
         find.byKey(const Key('global_search_partial_failure_banner')),
         findsOneWidget,
       );
-      expect(find.text('1 個來源載入失敗'), findsOneWidget);
+      expect(find.text('部分來源失敗'), findsOneWidget);
 
       // Tap retry in banner -> CopyMG recovers and joins the same pool
       await tester.tap(find.text('重試'));
@@ -232,12 +232,21 @@ void main() {
         findsNothing,
       );
 
-      // Open source management drawer and verify per-source status is visible
+      // Open unified multi-select pill sheet and toggle off CopyMG
       await tester.tap(find.byKey(const Key('global_search_source_button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('全域搜尋來源'), findsOneWidget);
-      expect(find.text('已載入全部 1 筆'), findsNWidgets(2));
+      expect(find.text('搜尋來源'), findsOneWidget);
+      // Tap CopyMG pill inside the bottom sheet to disable it
+      await tester.tap(find.text('CopyMG').last);
+      await tester.pumpAndSettle();
+
+      // Close sheet and confirm CopyMG item was filtered out immediately
+      Navigator.of(tester.element(find.text('搜尋來源'))).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Naruto Shippuuden'), findsNothing);
+      expect(find.text('ComicWF'), findsOneWidget);
     });
   });
 }

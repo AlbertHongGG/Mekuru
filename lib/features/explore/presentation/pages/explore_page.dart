@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/app_multi_select_bottom_sheet.dart';
+import 'package:mekuru/core/widgets/app_sheet_container.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_footer.dart';
 import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
 import 'package:mekuru/core/widgets/provider_ui_meta.dart';
@@ -50,41 +51,25 @@ class ExplorePage extends ConsumerWidget {
 
     return InkWell(
       key: const Key('explore_source_switch_button'),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       onTap: () => _showSourceBottomSheet(context, ref, exploreSourceId),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.black.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(12),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              ProviderUiMeta.iconOf(exploreSourceId),
-              size: 18,
-              color: ProviderUiMeta.accentColorOf(exploreSourceId),
-            ),
-            const SizedBox(width: 8),
             Flexible(
               child: Text(
                 providerName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             Icon(
-              Icons.swap_horiz_rounded,
+              Icons.unfold_more_rounded,
               size: 18,
-              color: isDark ? Colors.white60 : Colors.black54,
+              color: isDark ? Colors.white54 : Colors.black45,
             ),
           ],
         ),
@@ -157,38 +142,27 @@ class ExplorePage extends ConsumerWidget {
         ],
       ),
       onPressed: () {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        showModalBottomSheet(
+        AppSheetContainer.show(
           context: context,
-          backgroundColor: Colors.transparent,
-          isScrollControlled: true,
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-          ),
-          builder: (context) => Consumer(
+          maxHeightFactor: 0.8,
+          builder: (_) => Consumer(
             builder: (context, ref, _) {
               final bottomState = ref.watch(exploreProvider(currentSourceId));
               final bottomNotifier =
                   ref.read(exploreProvider(currentSourceId).notifier);
-              return Container(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                child: SafeArea(
-                  child: AppMultiSelectBottomSheet(
-                    title: '標籤過濾',
-                    items: bottomState.knownTags,
-                    selectedItems: bottomState.filter.activeTags,
-                    isExcludeMode: bottomState.filter.isExcludeMode,
-                    onToggleItem: bottomNotifier.toggleTag,
-                    onToggleMode: bottomNotifier.toggleExcludeMode,
-                    onClearAll: bottomNotifier.clearTags,
-                  ),
-                ),
+              final options = bottomState.knownTags
+                  .map((tag) => AppSelectOption<String>(value: tag, label: tag))
+                  .toList(growable: false);
+
+              return AppMultiSelectBottomSheet<String>(
+                title: '標籤過濾',
+                options: options,
+                selectedValues: bottomState.filter.activeTags,
+                isExcludeMode: bottomState.filter.isExcludeMode,
+                onToggle: bottomNotifier.toggleTag,
+                onToggleMode: bottomNotifier.toggleExcludeMode,
+                onReset: bottomNotifier.clearTags,
+                emptyMessage: '尚無標籤資料',
               );
             },
           ),

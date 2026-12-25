@@ -7,8 +7,6 @@ import 'package:mekuru/core/widgets/app_switch.dart';
 import 'package:mekuru/core/widgets/immersive_scaffold.dart';
 import 'package:mekuru/core/widgets/premium_config_header.dart';
 import 'package:mekuru/features/backup/presentation/widgets/backup_section.dart';
-import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
-import 'package:mekuru/features/search/presentation/widgets/search_source_sheet.dart';
 import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
 import 'package:mekuru/features/settings/presentation/widgets/archive_section.dart';
 import 'package:mekuru/features/settings/presentation/widgets/settings_section.dart';
@@ -16,20 +14,6 @@ import 'package:mekuru/features/settings/presentation/widgets/settings_tile.dart
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
-
-  String _formatGlobalSearchSourcesSummary(
-    WidgetRef ref,
-    Set<String> disabledIds,
-  ) {
-    final registry = ref.watch(providerRegistryProvider);
-    final allSearchable = registry.getSearchableProviders();
-    final enabledCount =
-        registry.getSearchableProviders(disabledIds: disabledIds).length;
-    if (enabledCount == allSearchable.length) {
-      return '全部來源 ($enabledCount)';
-    }
-    return '已啟用 $enabledCount / ${allSearchable.length} 個來源';
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,16 +31,6 @@ class SettingsPage extends ConsumerWidget {
           SettingsSection(
             title: '系統',
             children: [
-              SettingsTile(
-                icon: Icons.travel_explore_rounded,
-                iconColor: AppColors.primary,
-                title: '全域搜尋來源',
-                subtitle: _formatGlobalSearchSourcesSummary(
-                  ref,
-                  settingsState.disabledGlobalSearchProviderIds,
-                ),
-                onTap: () => SearchSourceSheet.show(context),
-              ),
               SettingsTile(
                 icon: Icons.dark_mode_rounded,
                 iconColor: AppColors.primary,

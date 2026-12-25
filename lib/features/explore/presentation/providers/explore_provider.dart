@@ -2,188 +2,337 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/data/local/i_local_storage.dart';
 import 'package:mekuru/core/data/local/local_storage_providers.dart';
 import 'package:mekuru/core/data/providers/repository_providers.dart';
+import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
 import 'package:mekuru/features/archive/domain/managers/local_library_manager.dart';
+import 'package:mekuru/features/comic/domain/models/comic_base.dart';
 import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
-import 'package:mekuru/features/comic/domain/models/comic_base.dart';
 import 'package:mekuru/features/comic/domain/usecases/search_comics_usecase.dart';
-import 'package:mekuru/core/error/result.dart';
+import 'package:mekuru/features/explore/domain/models/explore_feed_state.dart';
+import 'package:mekuru/features/explore/domain/models/explore_filter_criteria.dart';
 
-class ExploreState {
-  final bool isLoading;
-  final List<ComicCardData> comics;
-  final String? error;
-  final int page;
-  final bool hasNext;
-  final String searchQuery;
-  final Set<String> knownTags;
-  final Set<String> activeTags;
-  final bool isExcludeMode;
+enum _FetchMode { initial, refresh, append }
 
-  ExploreState({
-    this.isLoading = false,
-    this.comics = const [],
-    this.error,
-    this.page = 1,
-    this.hasNext = false,
-    this.searchQuery = '',
-    this.knownTags = const {},
-    this.activeTags = const {},
-    this.isExcludeMode = false,
-  });
-
-  ExploreState copyWith({
-    bool? isLoading,
-    List<ComicCardData>? comics,
-    String? error,
-    int? page,
-    bool? hasNext,
-    String? searchQuery,
-    Set<String>? knownTags,
-    Set<String>? activeTags,
-    bool? isExcludeMode,
-  }) {
-    return ExploreState(
-      isLoading: isLoading ?? this.isLoading,
-      comics: comics ?? this.comics,
-      error: error,
-      page: page ?? this.page,
-      hasNext: hasNext ?? this.hasNext,
-      searchQuery: searchQuery ?? this.searchQuery,
-      knownTags: knownTags ?? this.knownTags,
-      activeTags: activeTags ?? this.activeTags,
-      isExcludeMode: isExcludeMode ?? this.isExcludeMode,
-    );
-  }
-}
-
-class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreState, String> {
+/// 探索瀏覽流狀態控制器。
+///
+/// 核心保證：
+/// 1. 嚴格遵循 [FeedStatus] 有限狀態機，清楚隔離首頁載入、下拉刷新、背景續頁與局部失敗。
+/// 2. 透過 `_requestGeneration` 世代編號防護併發競態：搜尋或刷新立即搶佔背景續頁，
+///    過期回應一律安全丟棄。
+/// 3. 跨頁依 `(providerId, comicId)` 去重合併，防止來源分頁位移造成重複卡片或 Duplicate Key。
+/// 4. 於狀態層同步派生 `displayComics`，並對篩選後的連續空頁實施熔斷保護。
+class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String> {
   late ILocalStorage<dynamic> _tagsBox;
+
+  int _requestGeneration = 0;
+  bool _isDisposed = false;
 
   String get _knownTagsKey => '${arg}_knownTags';
   String get _activeTagsKey => '${arg}_activeTags';
   String get _isExcludeModeKey => '${arg}_isExcludeMode';
 
   @override
-  ExploreState build(String arg) {
+  ExploreFeedState build(String arg) {
+    _isDisposed = false;
+    _requestGeneration = 0;
     _tagsBox = ref.watch(tagsBoxProvider);
-    
-    final List<String> loadedKnownTags = (_tagsBox.get(_knownTagsKey) as List?)?.cast<String>() ?? <String>[];
-    final List<String> loadedActiveTags = (_tagsBox.get(_activeTagsKey) as List?)?.cast<String>() ?? <String>[];
-    final bool loadedExcludeMode = _tagsBox.get(_isExcludeModeKey) as bool? ?? false;
+
+    final loadedKnownTags =
+        (_tagsBox.get(_knownTagsKey) as List?)?.cast<String>() ?? <String>[];
+    final loadedActiveTags =
+        (_tagsBox.get(_activeTagsKey) as List?)?.cast<String>() ?? <String>[];
+    final loadedExcludeMode = _tagsBox.get(_isExcludeModeKey) as bool? ?? false;
 
     if (arg == 'local') {
-      final subscription = ref.watch(localLibraryManagerProvider).watchLibraryChanges().listen((_) {
-        loadExplore();
+      final subscription = ref
+          .watch(localLibraryManagerProvider)
+          .watchLibraryChanges()
+          .listen((_) {
+        if (!_isDisposed) {
+          refresh();
+        }
       });
-      ref.onDispose(() => subscription.cancel());
+      ref.onDispose(subscription.cancel);
     }
 
-    Future.microtask(() => loadExplore());
-    return ExploreState(
-      knownTags: loadedKnownTags.toSet(),
-      activeTags: loadedActiveTags.toSet(),
-      isExcludeMode: loadedExcludeMode,
+    ref.onDispose(() {
+      _isDisposed = true;
+      _requestGeneration++;
+    });
+
+    Future.microtask(loadInitial);
+
+    return ExploreFeedState(
+      status: FeedStatus.initial,
+      knownTags: Set<String>.unmodifiable(loadedKnownTags),
+      filter: ExploreFilterCriteria(
+        activeTags: Set<String>.unmodifiable(loadedActiveTags),
+        isExcludeMode: loadedExcludeMode,
+      ),
     );
   }
 
-  void _extractTags(List<ComicCardData> fetchedComics) {
-    final currentKnown = Set<String>.from(state.knownTags);
-    bool addedNew = false;
-    
-    for (final comic in fetchedComics) {
-      for (final tag in comic.tags) {
-        if (!currentKnown.contains(tag)) {
-          currentKnown.add(tag);
-          addedNew = true;
-        }
-      }
+  /// 首次載入（或首頁失敗重試）：清空現有資料並由第 1 頁重新開始。
+  Future<void> loadInitial() async {
+    if (_isDisposed) return;
+    final generation = ++_requestGeneration;
+
+    state = state.copyWith(
+      status: FeedStatus.initialLoading,
+      rawComics: const [],
+      displayComics: const [],
+      currentPage: 0,
+      hasNext: false,
+      consecutiveFilteredEmptyPages: 0,
+      clearError: true,
+    );
+
+    await _fetchPage(
+      page: 1,
+      generation: generation,
+      mode: _FetchMode.initial,
+    );
+  }
+
+  /// 下拉重新整理：保留既有畫面直到第 1 頁返回，並立刻搶佔任何進行中的續頁請求。
+  Future<void> refresh() async {
+    if (_isDisposed) return;
+    final generation = ++_requestGeneration;
+
+    final nextStatus = state.rawComics.isEmpty
+        ? FeedStatus.initialLoading
+        : FeedStatus.refreshing;
+
+    state = state.copyWith(
+      status: nextStatus,
+      clearError: true,
+    );
+
+    await _fetchPage(
+      page: 1,
+      generation: generation,
+      mode: _FetchMode.refresh,
+    );
+  }
+
+  /// 載入下一頁。
+  ///
+  /// - `isManual == false`：供視口預載器自動呼叫，受 `canAutoPrefetch`（含空頁熔斷與失敗鎖定）守門。
+  /// - `isManual == true`：供頁尾重試或繼續掃描按鈕呼叫，允許自 `appendFailure` 或熔斷狀態恢復。
+  Future<void> loadNextPage({bool isManual = false}) async {
+    if (_isDisposed) return;
+    if (isManual) {
+      if (!state.canManualLoadMore) return;
+    } else {
+      if (!state.canAutoPrefetch) return;
     }
-    
-    if (addedNew) {
-      state = state.copyWith(knownTags: currentKnown);
-      _tagsBox.put(_knownTagsKey, currentKnown.toList());
-    }
+
+    final generation = _requestGeneration;
+    final nextPage = state.currentPage + 1;
+
+    state = state.copyWith(
+      status: FeedStatus.loadingMore,
+      clearError: true,
+      consecutiveFilteredEmptyPages:
+          isManual ? 0 : state.consecutiveFilteredEmptyPages,
+    );
+
+    await _fetchPage(
+      page: nextPage,
+      generation: generation,
+      mode: _FetchMode.append,
+    );
+  }
+
+  /// 更新搜尋關鍵字並重新載入（立即搶佔進行中的任何舊請求）。
+  Future<void> search(String rawQuery) async {
+    if (_isDisposed) return;
+    final normalizedQuery = rawQuery.trim();
+    final generation = ++_requestGeneration;
+
+    state = state.copyWith(
+      searchQuery: normalizedQuery,
+      status: FeedStatus.initialLoading,
+      rawComics: const [],
+      displayComics: const [],
+      currentPage: 0,
+      hasNext: false,
+      consecutiveFilteredEmptyPages: 0,
+      clearError: true,
+    );
+
+    await _fetchPage(
+      page: 1,
+      generation: generation,
+      mode: _FetchMode.initial,
+    );
   }
 
   void toggleTag(String tag) {
-    final currentActive = Set<String>.from(state.activeTags);
-    if (currentActive.contains(tag)) {
-      currentActive.remove(tag);
-    } else {
-      currentActive.add(tag);
-    }
-    state = state.copyWith(activeTags: currentActive);
-    _tagsBox.put(_activeTagsKey, currentActive.toList());
+    final nextFilter = state.filter.toggleTag(tag);
+    _applyFilter(nextFilter);
+    _tagsBox.put(_activeTagsKey, nextFilter.activeTags.toList());
   }
 
   void toggleExcludeMode() {
-    final newValue = !state.isExcludeMode;
-    state = state.copyWith(isExcludeMode: newValue);
-    _tagsBox.put(_isExcludeModeKey, newValue);
+    final nextFilter = state.filter.toggleExcludeMode();
+    _applyFilter(nextFilter);
+    _tagsBox.put(_isExcludeModeKey, nextFilter.isExcludeMode);
   }
 
   void clearTags() {
-    state = state.copyWith(activeTags: {});
+    final nextFilter = state.filter.clearTags();
+    _applyFilter(nextFilter);
     _tagsBox.put(_activeTagsKey, <String>[]);
     ref.read(notificationProvider.notifier).showInfo('已重置標籤過濾');
   }
 
-  Future<void> loadExplore({bool loadMore = false}) async {
-    if (state.isLoading || (!state.hasNext && loadMore)) return;
+  void _applyFilter(ExploreFilterCriteria nextFilter) {
+    final nextDisplay = nextFilter.apply(state.rawComics);
+    state = state.copyWith(
+      filter: nextFilter,
+      displayComics: nextDisplay,
+      consecutiveFilteredEmptyPages: 0,
+    );
+  }
 
+  Future<void> _fetchPage({
+    required int page,
+    required int generation,
+    required _FetchMode mode,
+  }) async {
     final repo = ref.read(comicRepositoryProvider);
     final searchUseCase = ref.read(searchComicsUseCaseProvider);
-    final nextPage = loadMore ? state.page + 1 : 1;
+    final querySnapshot = state.searchQuery;
 
-    if (!loadMore) {
-      if (state.searchQuery.isEmpty) {
-        state = state.copyWith(isLoading: true, comics: [], error: null, page: 1, searchQuery: '');
-      } else {
-        state = state.copyWith(isLoading: true, comics: [], error: null, page: 1);
-      }
-    } else {
-      state = state.copyWith(isLoading: true, error: null);
-    }
+    final Result<PaginatedResult<IComicItem>, Failure> result =
+        querySnapshot.isNotEmpty
+            ? await searchUseCase.execute(arg, querySnapshot, page)
+            : await repo.exploreComics(arg, page);
 
-    final Result<PaginatedResult<IComicItem>, Failure> result;
-    
-    if (state.searchQuery.isNotEmpty) {
-      result = await searchUseCase.execute(arg, state.searchQuery, nextPage);
-    } else {
-      result = await repo.exploreComics(arg, nextPage);
-    }
-    
+    // 世代不符或已銷毀：安全丟棄過期回應
+    if (_isDisposed || generation != _requestGeneration) return;
+
     result.fold(
       (paginated) {
-        final cardDataList = paginated.items.map((c) => ComicCardData.fromComic(c)).toList();
-        _extractTags(cardDataList);
+        final incoming = paginated.items
+            .map((comic) => ComicCardData.fromComic(comic))
+            .toList(growable: false);
+
+        final updatedKnownTags = _extractTags(state.knownTags, incoming);
+        final mergedRaw = mode == _FetchMode.append
+            ? _mergeUnique(state.rawComics, incoming)
+            : _mergeUnique(const [], incoming);
+
+        final nextDisplay = state.filter.apply(mergedRaw);
+        final effectiveHasNext = paginated.hasNext && incoming.isNotEmpty;
+        final nextStatus =
+            effectiveHasNext ? FeedStatus.ready : FeedStatus.exhausted;
+
+        final int nextConsecutiveEmpty;
+        if (!effectiveHasNext) {
+          nextConsecutiveEmpty = 0;
+        } else if (mode == _FetchMode.append) {
+          final addedVisibleCount =
+              nextDisplay.length - state.displayComics.length;
+          nextConsecutiveEmpty = addedVisibleCount > 0
+              ? 0
+              : state.consecutiveFilteredEmptyPages + 1;
+        } else {
+          // 首次或刷新即套用篩選且無命中時，計入第 1 頁空頁，容許後續自動補頁至上限
+          nextConsecutiveEmpty =
+              (state.filter.isActive && nextDisplay.isEmpty) ? 1 : 0;
+        }
+
         state = state.copyWith(
-          isLoading: false,
-          comics: loadMore ? [...state.comics, ...cardDataList] : cardDataList,
-          page: paginated.page,
-          hasNext: paginated.hasNext,
+          status: nextStatus,
+          rawComics: mergedRaw,
+          displayComics: nextDisplay,
+          currentPage: paginated.page,
+          hasNext: effectiveHasNext,
+          knownTags: updatedKnownTags,
+          consecutiveFilteredEmptyPages: nextConsecutiveEmpty,
+          clearError: true,
         );
       },
       (failure) {
-        state = state.copyWith(isLoading: false, error: failure.message);
-        ref.read(notificationProvider.notifier).showError('加載失敗: ${failure.message}');
+        ref
+            .read(notificationProvider.notifier)
+            .showError('載入失敗: ${failure.message}');
+
+        switch (mode) {
+          case _FetchMode.initial:
+            state = state.copyWith(
+              status: FeedStatus.initialFailure,
+              errorMessage: failure.message,
+            );
+          case _FetchMode.refresh:
+            if (state.rawComics.isEmpty) {
+              state = state.copyWith(
+                status: FeedStatus.initialFailure,
+                errorMessage: failure.message,
+              );
+            } else {
+              // 保留現有資料，不因下拉刷新失敗清成白屏
+              state = state.copyWith(
+                status:
+                    state.hasNext ? FeedStatus.ready : FeedStatus.exhausted,
+                clearError: true,
+              );
+            }
+          case _FetchMode.append:
+            // 保留現有清單與頁碼，僅於頁尾呈現局部錯誤與重試
+            state = state.copyWith(
+              status: FeedStatus.appendFailure,
+              errorMessage: failure.message,
+            );
+        }
       },
     );
   }
 
-  Future<void> search(String query) async {
-    if (query.trim().isEmpty) {
-      state = state.copyWith(searchQuery: '');
-      return loadExplore();
+  List<ComicCardData> _mergeUnique(
+    List<ComicCardData> existing,
+    List<ComicCardData> incoming,
+  ) {
+    final seen = <String>{
+      for (final item in existing) '${item.providerId}:${item.comicId}',
+    };
+    final merged = List<ComicCardData>.from(existing);
+    for (final item in incoming) {
+      final key = '${item.providerId}:${item.comicId}';
+      if (seen.add(key)) {
+        merged.add(item);
+      }
+    }
+    return merged;
+  }
+
+  Set<String> _extractTags(
+    Set<String> currentKnown,
+    List<ComicCardData> fetchedComics,
+  ) {
+    final updated = Set<String>.from(currentKnown);
+    bool addedNew = false;
+
+    for (final comic in fetchedComics) {
+      for (final tag in comic.tags) {
+        if (updated.add(tag)) {
+          addedNew = true;
+        }
+      }
     }
 
-    state = state.copyWith(searchQuery: query);
-    return loadExplore();
+    if (addedNew) {
+      _tagsBox.put(_knownTagsKey, updated.toList());
+      return updated;
+    }
+    return currentKnown;
   }
 }
 
-final exploreProvider = NotifierProvider.autoDispose.family<ExploreNotifier, ExploreState, String>(() {
-  return ExploreNotifier();
-});
+final exploreProvider =
+    NotifierProvider.autoDispose.family<ExploreNotifier, ExploreFeedState, String>(
+  ExploreNotifier.new,
+);

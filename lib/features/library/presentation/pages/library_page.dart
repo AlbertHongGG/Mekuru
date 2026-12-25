@@ -4,7 +4,7 @@ import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
-import 'package:mekuru/core/widgets/responsive_comic_grid.dart';
+import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
 import 'package:mekuru/features/library/presentation/providers/library_provider.dart';
 import 'package:mekuru/core/widgets/search_dialog.dart';
 import 'package:mekuru/core/widgets/app_bottom_sheet.dart';

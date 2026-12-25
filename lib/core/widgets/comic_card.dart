@@ -4,12 +4,14 @@ import 'package:mekuru/core/widgets/comic_image.dart';
 
 class ComicCard extends StatelessWidget {
   final ComicCardData data;
+  final int? targetDecodeWidth;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
   const ComicCard({
     super.key,
     required this.data,
+    this.targetDecodeWidth,
     this.onTap,
     this.onLongPress,
   });
@@ -34,6 +36,7 @@ class ComicCard extends StatelessWidget {
                   ? ComicImage(
                       imageUrl: data.coverUrl!,
                       providerId: data.providerId,
+                      targetDecodeWidth: targetDecodeWidth,
                       fit: BoxFit.cover,
                     )
                   : const Center(child: Icon(Icons.image_not_supported)),

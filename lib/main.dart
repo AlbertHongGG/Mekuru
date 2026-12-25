@@ -84,16 +84,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.search,
-                builder: (context, state) => const GlobalSearchPage(),
+                path: AppRoutes.explore,
+                builder: (context, state) => const ExplorePage(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.explore,
-                builder: (context, state) => const ExplorePage(),
+                path: AppRoutes.search,
+                builder: (context, state) => const GlobalSearchPage(),
               ),
             ],
           ),

@@ -33,12 +33,12 @@ class MainPage extends StatelessWidget {
             label: '書庫',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.search_rounded),
-            label: '搜尋',
-          ),
-          BottomNavigationBarItem(
             icon: Icon(Icons.explore_rounded),
             label: '探索',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.search_rounded),
+            label: '搜尋',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.download_rounded),

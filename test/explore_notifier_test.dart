@@ -8,6 +8,7 @@ import 'package:mekuru/core/data/providers/repository_providers.dart';
 import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/search/chinese_conversion_service.dart';
+import 'package:mekuru/core/search/opencc_conversion_engine.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
@@ -16,6 +17,20 @@ import 'package:mekuru/features/comic/domain/repositories/i_comic_repository.dar
 import 'package:mekuru/features/explore/domain/models/explore_feed_state.dart';
 import 'package:mekuru/features/explore/presentation/providers/explore_provider.dart';
 import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
+
+class _StubConversionEngine implements IChineseConversionEngine {
+  final Future<String> Function(String text, ChineseConversionMode mode)
+      _onConvert;
+
+  _StubConversionEngine(this._onConvert);
+
+  @override
+  Future<String> convert(String text, ChineseConversionMode mode) =>
+      _onConvert(text, mode);
+
+  @override
+  void dispose() {}
+}
 
 class _InMemoryLocalStorage<T> implements ILocalStorage<T> {
   final Map<String, T> _store = {};
@@ -516,8 +531,11 @@ void main() {
           appLoggerProvider.overrideWithValue(_NoopAppLogger()),
           chineseConversionServiceProvider.overrideWithValue(
             ChineseConversionService(
-              s2tConverter: (t) async => t == '进击' ? '進擊' : t,
-              t2sConverter: (t) async => t == '進擊' ? '进击' : t,
+              engine: _StubConversionEngine((t, mode) async {
+                if (mode == ChineseConversionMode.s2t && t == '进击') return '進擊';
+                if (mode == ChineseConversionMode.t2s && t == '進擊') return '进击';
+                return t;
+              }),
             ),
           ),
         ],

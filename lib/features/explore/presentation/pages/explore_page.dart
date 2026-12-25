@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/app_multi_select_bottom_sheet.dart';
-import 'package:mekuru/core/widgets/app_search_bar.dart';
 import 'package:mekuru/core/widgets/app_sheet_container.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_footer.dart';
 import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
 import 'package:mekuru/core/widgets/provider_ui_meta.dart';
+import 'package:mekuru/core/widgets/searchable_app_bar.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/explore/domain/models/explore_feed_state.dart';
 import 'package:mekuru/features/explore/presentation/providers/explore_provider.dart';
@@ -35,9 +35,6 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
 
   void _openSearch() {
     setState(() => _isSearchOpen = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _searchFocusNode.requestFocus();
-    });
   }
 
   void _submitSearch(ExploreNotifier notifier, String raw) {
@@ -86,30 +83,20 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     final isShowingSearch = _isSearchOpen || state.searchQuery.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: isShowingSearch ? 16 : null,
-        title: isShowingSearch
-            ? AppSearchBar(
-                inputKey: const Key('explore_search_input'),
-                clearButtonKey: const Key('explore_search_clear_button'),
-                controller: _searchController,
-                focusNode: _searchFocusNode,
-                compact: true,
-                alwaysShowClear: true,
-                hintText: '搜尋 $providerName...',
-                onSubmitted: (raw) => _submitSearch(notifier, raw),
-                onClear: () => _closeSearch(state, notifier),
-              )
-            : _buildSourceSwitchButton(context, ref, exploreSourceId),
-        centerTitle: false,
+      appBar: SearchableAppBar(
+        title: _buildSourceSwitchButton(context, ref, exploreSourceId),
+        isExpanded: isShowingSearch,
+        controller: _searchController,
+        focusNode: _searchFocusNode,
+        hintText: '搜尋 $providerName...',
+        searchOpenKey: const Key('explore_search_open_button'),
+        inputKey: const Key('explore_search_input'),
+        clearButtonKey: const Key('explore_search_clear_button'),
+        onOpen: _openSearch,
+        onClose: () => _closeSearch(state, notifier),
+        onSubmitted: (raw) => _submitSearch(notifier, raw),
         actions: [
           _buildFilterAction(context, exploreSourceId, state),
-          if (!isShowingSearch)
-            IconButton(
-              key: const Key('explore_search_open_button'),
-              icon: const Icon(Icons.search_rounded),
-              onPressed: _openSearch,
-            ),
         ],
       ),
       body: _buildBody(context, exploreSourceId, state, notifier),

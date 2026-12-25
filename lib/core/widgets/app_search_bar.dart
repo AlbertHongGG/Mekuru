@@ -6,6 +6,14 @@ import 'package:mekuru/core/theme/app_colors.dart';
 /// 純粹呈現元件（無 Riverpod 或業務耦合），工具按鈕一律置於本元件右側外部，
 /// 確保書庫、探索與全域搜尋三頁在搜尋態具有完全一致的視覺與互動體驗。
 class AppSearchBar extends StatelessWidget {
+  static const double compactHeight = 44.0;
+  static const double compactRadius = 14.0;
+  static const double compactFontSize = 15.0;
+
+  static const double expandedHeight = 52.0;
+  static const double expandedRadius = 18.0;
+  static const double expandedFontSize = 16.0;
+
   final TextEditingController controller;
   final FocusNode focusNode;
   final ValueChanged<String> onSubmitted;

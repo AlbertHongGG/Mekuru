@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
-import 'package:mekuru/core/widgets/app_search_bar.dart';
 import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
+import 'package:mekuru/core/widgets/searchable_app_bar.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:mekuru/features/library/domain/models/library_sort_mode.dart';
@@ -34,9 +34,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   void _openSearch() {
     setState(() => _isSearchOpen = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _searchFocusNode.requestFocus();
-    });
   }
 
   void _submitSearch(String raw) {
@@ -140,24 +137,21 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final isShowingSearch = _isSearchOpen || state.searchQuery.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: isShowingSearch ? 16 : null,
-        title: isShowingSearch
-            ? AppSearchBar(
-                inputKey: const Key('library_search_input'),
-                clearButtonKey: const Key('library_search_clear_button'),
-                controller: _searchController,
-                focusNode: _searchFocusNode,
-                compact: true,
-                alwaysShowClear: true,
-                hintText: '搜尋書庫...',
-                onSubmitted: _submitSearch,
-                onClear: _closeSearch,
-              )
-            : const Text('書庫'),
-        centerTitle: false,
+      appBar: SearchableAppBar(
+        title: const Text('書庫'),
+        isExpanded: isShowingSearch,
+        controller: _searchController,
+        focusNode: _searchFocusNode,
+        hintText: '搜尋書庫...',
+        searchOpenKey: const Key('library_search_open_button'),
+        inputKey: const Key('library_search_input'),
+        clearButtonKey: const Key('library_search_clear_button'),
+        onOpen: _openSearch,
+        onClose: _closeSearch,
+        onSubmitted: _submitSearch,
         actions: [
           IconButton(
+            key: const Key('library_filter_button'),
             icon: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -180,15 +174,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             onPressed: () => _showProviderFilterBottomSheet(state, registry),
           ),
           IconButton(
+            key: const Key('library_sort_button'),
             icon: const Icon(Icons.sort_rounded),
             onPressed: () => _showSortBottomSheet(state.sortMode),
           ),
-          if (!isShowingSearch)
-            IconButton(
-              key: const Key('library_search_open_button'),
-              icon: const Icon(Icons.search_rounded),
-              onPressed: _openSearch,
-            ),
         ],
       ),
       body: SafeArea(

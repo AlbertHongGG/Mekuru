@@ -8,6 +8,7 @@ import 'package:mekuru/core/data/local/local_storage_providers.dart';
 import 'package:mekuru/core/data/providers/repository_providers.dart';
 import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/search/chinese_conversion_service.dart';
+import 'package:mekuru/core/search/opencc_conversion_engine.dart';
 import 'package:mekuru/features/comic/data/sources/i_comic_provider.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
@@ -21,6 +22,14 @@ import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
 import 'package:mekuru/features/search/presentation/providers/global_search_provider.dart';
 import 'package:mekuru/features/search/presentation/providers/search_history_provider.dart';
 import 'package:mekuru/features/search/presentation/providers/search_source_preference_provider.dart';
+
+class _IdentityConversionEngine implements IChineseConversionEngine {
+  @override
+  Future<String> convert(String text, ChineseConversionMode mode) async => text;
+
+  @override
+  void dispose() {}
+}
 
 class _MemStorage<T> implements ILocalStorage<T> {
   final Map<String, T> _map = {};
@@ -139,8 +148,7 @@ ProviderContainer _makeContainer(_MockRepo repo) {
       appLoggerProvider.overrideWithValue(_NoopLogger()),
       chineseConversionServiceProvider.overrideWithValue(
         ChineseConversionService(
-          s2tConverter: (t) async => t,
-          t2sConverter: (t) async => t,
+          engine: _IdentityConversionEngine(),
         ),
       ),
     ],

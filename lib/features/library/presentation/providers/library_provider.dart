@@ -1,3 +1,5 @@
+import 'package:mekuru/core/search/search_query.dart';
+import 'package:mekuru/core/search/search_query_resolver.dart';
 import 'package:mekuru/features/library/domain/models/library_sort_mode.dart';
 import 'package:mekuru/features/library/domain/models/comic_record.dart';
 import 'package:mekuru/features/library/domain/models/library_filter_criteria.dart';
@@ -26,7 +28,7 @@ class LibraryState {
 
   // Convenient domain-aware getters
   String? get activeProviderFilter => criteria.providerId;
-  String get searchQuery => criteria.searchQuery;
+  SearchQuery get searchQuery => criteria.searchQuery;
   LibrarySortMode get sortMode => criteria.sortMode;
 
   LibraryState copyWith({
@@ -49,8 +51,13 @@ class LibraryState {
 }
 
 class LibraryNotifier extends Notifier<LibraryState> {
+  int _searchGeneration = 0;
+  bool _isDisposed = false;
+
   @override
   LibraryState build() {
+    _isDisposed = false;
+    _searchGeneration = 0;
     final initialSortMode = ref.read(settingsProvider).librarySortMode;
         
     // Subscribe to DB changes so Library auto-updates when progress is saved or favorites are toggled
@@ -59,6 +66,8 @@ class LibraryNotifier extends Notifier<LibraryState> {
     });
     
     ref.onDispose(() {
+      _isDisposed = true;
+      _searchGeneration++;
       subscription.cancel();
     });
     
@@ -78,9 +87,14 @@ class LibraryNotifier extends Notifier<LibraryState> {
     _updateDisplayItems();
   }
 
-  void setSearchQuery(String query) {
+  Future<void> setSearchQuery(String rawQuery) async {
+    final generation = ++_searchGeneration;
+    final resolved =
+        await ref.read(searchQueryResolverProvider).resolve(rawQuery);
+    if (_isDisposed || generation != _searchGeneration) return;
+
     state = state.copyWith(
-      criteria: state.criteria.copyWith(searchQuery: query),
+      criteria: state.criteria.copyWith(searchQuery: resolved),
     );
     _updateDisplayItems();
   }

@@ -125,8 +125,54 @@ class LocalProvider implements IComicProvider {
   }
 
   @override
-  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(String keyword, int page) async {
-    return Error(ProviderFailure('Local search not supported via provider directly'));
+  Future<Result<PaginatedResult<ComicSearchResult>, Failure>> searchComics(
+    String keyword,
+    int page,
+  ) async {
+    try {
+      if (page > 1) {
+        return Success(PaginatedResult<ComicSearchResult>(
+          items: const [],
+          page: page,
+          hasNext: false,
+        ));
+      }
+
+      final normalized = keyword.trim().toLowerCase();
+      if (normalized.isEmpty) {
+        return Success(PaginatedResult<ComicSearchResult>(
+          items: const [],
+          page: page,
+          hasNext: false,
+        ));
+      }
+
+      final comics = await _libraryManager.getAllComics();
+      final matches = comics
+          .where(
+            (c) =>
+                c.title.toLowerCase().contains(normalized) ||
+                c.author.toLowerCase().contains(normalized),
+          )
+          .map(
+            (c) => ComicSearchResult(
+              providerId: providerIdentifier,
+              comicId: c.comicId,
+              title: c.title,
+              coverUrl: c.coverUrl,
+              tags: c.tags,
+            ),
+          )
+          .toList(growable: false);
+
+      return Success(PaginatedResult<ComicSearchResult>(
+        items: matches,
+        page: 1,
+        hasNext: false,
+      ));
+    } catch (e) {
+      return Error(ProviderFailure(e.toString()));
+    }
   }
 
   @override

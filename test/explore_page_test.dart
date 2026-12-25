@@ -1,12 +1,20 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/data/local/i_local_storage.dart';
 import 'package:mekuru/core/data/local/local_storage_providers.dart';
+import 'package:mekuru/core/data/local/models/local_comic_entity.dart';
 import 'package:mekuru/core/data/providers/repository_providers.dart';
 import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/core/error/result.dart';
-import 'package:mekuru/core/utils/chinese_conversion_service.dart';
+import 'package:mekuru/core/search/chinese_conversion_service.dart';
+import 'package:mekuru/features/archive/data/providers/local_provider.dart';
+import 'package:mekuru/features/archive/data/sources/archive_storage.dart';
+import 'package:mekuru/features/archive/domain/managers/i_local_library_manager.dart';
+import 'package:mekuru/features/archive/domain/managers/local_library_manager.dart';
+import 'package:mekuru/features/comic/data/repositories/comic_source_repository.dart';
+import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
@@ -245,5 +253,132 @@ void main() {
       // Drain notification auto-dismiss timers cleanly
       await tester.pump(const Duration(seconds: 6));
     });
+
+    testWidgets(
+        'local source search via SearchDialog finds both Traditional and Simplified archived comics',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final localComics = [
+        LocalComicEntity(
+          providerId: 'copymg',
+          comicId: 'l1',
+          title: '进击的巨人',
+          author: '谏山创',
+          coverUrl: '',
+          archivedAt: DateTime(2025, 1, 1),
+        ),
+        LocalComicEntity(
+          providerId: 'webtoon',
+          comicId: 'l2',
+          title: '進擊的番外',
+          author: '諫山創',
+          coverUrl: '',
+          archivedAt: DateTime(2025, 1, 2),
+        ),
+        LocalComicEntity(
+          providerId: 'manwa',
+          comicId: 'l3',
+          title: '火影忍者',
+          author: '岸本齊史',
+          coverUrl: '',
+          archivedAt: DateTime(2025, 1, 3),
+        ),
+      ];
+
+      final libManager = _StubLocalLibraryManager(localComics);
+      final registry = ProviderRegistry()
+        ..register(LocalProvider(libManager, _StubMediaStorage()));
+      final repo = ComicSourceRepository(registry);
+
+      final settingsBox = _MemoryStorage<dynamic>();
+      await settingsBox.put('currentSourceId', 'local');
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            comicRepositoryProvider.overrideWithValue(repo),
+            localLibraryManagerProvider.overrideWithValue(libManager),
+            settingsBoxProvider.overrideWithValue(settingsBox),
+            tagsBoxProvider.overrideWithValue(_MemoryStorage<dynamic>()),
+            appLoggerProvider.overrideWithValue(_NoopLogger()),
+            chineseConversionServiceProvider.overrideWithValue(
+              ChineseConversionService(
+                s2tConverter: (t) async => t == '进击' ? '進擊' : t,
+                t2sConverter: (t) async => t == '進擊' ? '进击' : t,
+              ),
+            ),
+          ],
+          child: const MaterialApp(home: ExplorePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('进击的巨人'), findsOneWidget);
+      expect(find.text('進擊的番外'), findsOneWidget);
+      expect(find.text('火影忍者'), findsOneWidget);
+
+      // Open SearchDialog and submit Traditional Chinese query
+      await tester.tap(find.byIcon(Icons.search_rounded));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '  進擊  ');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(find.text('搜尋: 進擊'), findsOneWidget);
+      expect(find.text('进击的巨人'), findsOneWidget);
+      expect(find.text('進擊的番外'), findsOneWidget);
+      expect(find.text('火影忍者'), findsNothing);
+    });
   });
+}
+
+class _StubLocalLibraryManager implements ILocalLibraryManager {
+  final List<LocalComicEntity> comics;
+  _StubLocalLibraryManager(this.comics);
+
+  @override
+  Future<List<LocalComicEntity>> getAllComics() async => comics;
+
+  @override
+  Future<LocalComicEntity?> getComic(String comicId) async =>
+      comics.where((c) => c.comicId == comicId).firstOrNull;
+
+  @override
+  Future<void> saveComic(LocalComicEntity comic) async {}
+
+  @override
+  Future<void> deleteComic(String providerId, String comicId) async {}
+
+  @override
+  Stream<LibraryChangeEvent> watchLibraryChanges() => const Stream.empty();
+}
+
+class _StubMediaStorage implements IMediaStorage {
+  @override
+  Future<String> saveImage(
+    String providerId,
+    String comicId,
+    String chapterId,
+    int pageIndex,
+    Uint8List bytes,
+    String ext,
+  ) async =>
+      '';
+
+  @override
+  Future<Uint8List?> readImage(String relativePath) async => null;
+
+  @override
+  Future<void> deleteMedia(String providerId, String comicId) async {}
+
+  @override
+  Future<String> getBaseDirectory() async => '';
+
+  @override
+  Future<String> getComicDirectory(String providerId, String comicId) async =>
+      '';
 }

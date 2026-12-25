@@ -6,7 +6,7 @@ import 'package:mekuru/core/data/local/local_storage_providers.dart';
 import 'package:mekuru/core/data/providers/repository_providers.dart';
 import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/core/error/result.dart';
-import 'package:mekuru/core/utils/chinese_conversion_service.dart';
+import 'package:mekuru/core/search/chinese_conversion_service.dart';
 import 'package:mekuru/features/comic/domain/models/chapter.dart';
 import 'package:mekuru/features/comic/domain/models/comic_models.dart';
 import 'package:mekuru/features/comic/domain/models/page.dart';
@@ -310,7 +310,7 @@ void main() {
       // User immediately triggers search while page 2 is still in flight
       final searchFuture = notifier.search('onepiece');
       expect(container.read(exploreProvider(sourceId)).status, FeedStatus.initialLoading);
-      expect(container.read(exploreProvider(sourceId)).searchQuery, 'onepiece');
+      expect(container.read(exploreProvider(sourceId)).searchQuery.raw, 'onepiece');
 
       // Search finishes first
       searchCompleter.complete(Success(PaginatedResult(
@@ -332,7 +332,7 @@ void main() {
       await staleFuture;
 
       final finalState = container.read(exploreProvider(sourceId));
-      expect(finalState.searchQuery, 'onepiece');
+      expect(finalState.searchQuery.raw, 'onepiece');
       expect(finalState.status, FeedStatus.exhausted);
       expect(finalState.displayComics.map((c) => c.comicId), ['s1']);
     });
@@ -472,6 +472,86 @@ void main() {
       final state = container.read(exploreProvider(sourceId));
       expect(state.status, FeedStatus.exhausted);
       expect(state.hasNext, isFalse);
+    });
+
+    test('Chinese search tracks per-variant exhaustion across pages and resets cursors on refresh',
+        () async {
+      final searchCalls = <(String, int)>[];
+      final repo = _FakeComicRepository()
+        ..onExplore = (_, page) async {
+          return const Success(PaginatedResult(
+            items: [],
+            page: 1,
+            hasNext: false,
+          ));
+        }
+        ..onSearch = (_, keyword, page) async {
+          searchCalls.add((keyword, page));
+          if (keyword == '進擊' && page == 1) {
+            return Success(PaginatedResult(
+              items: [_searchComic('t1')],
+              page: 1,
+              hasNext: false, // Traditional exhausted on page 1
+            ));
+          }
+          if (keyword == '进击' && page == 1) {
+            return Success(PaginatedResult(
+              items: [_searchComic('s1')],
+              page: 1,
+              hasNext: true,
+            ));
+          }
+          if (keyword == '进击' && page == 2) {
+            return Success(PaginatedResult(
+              items: [_searchComic('s2')],
+              page: 2,
+              hasNext: false,
+            ));
+          }
+          return const Success(PaginatedResult(items: [], page: 1, hasNext: false));
+        };
+
+      final container = ProviderContainer(
+        overrides: [
+          comicRepositoryProvider.overrideWithValue(repo),
+          tagsBoxProvider.overrideWithValue(_InMemoryLocalStorage<dynamic>()),
+          appLoggerProvider.overrideWithValue(_NoopAppLogger()),
+          chineseConversionServiceProvider.overrideWithValue(
+            ChineseConversionService(
+              s2tConverter: (t) async => t == '进击' ? '進擊' : t,
+              t2sConverter: (t) async => t == '進擊' ? '进击' : t,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(exploreProvider(sourceId), (_, _) {});
+      addTearDown(sub.close);
+
+      await _pumpMicrotasks();
+      final notifier = container.read(exploreProvider(sourceId).notifier);
+
+      await notifier.search('進擊');
+      expect(searchCalls, [('進擊', 1), ('进击', 1)]);
+      expect(
+        container.read(exploreProvider(sourceId)).displayComics.map((c) => c.comicId),
+        ['t1', 's1'],
+      );
+
+      // Page 2 skips exhausted '進擊' and only fetches '进击'
+      await notifier.loadNextPage();
+      expect(searchCalls, [('進擊', 1), ('进击', 1), ('进击', 2)]);
+      expect(
+        container.read(exploreProvider(sourceId)).displayComics.map((c) => c.comicId),
+        ['t1', 's1', 's2'],
+      );
+
+      // Refresh resets session cursors and fetches both variants for page 1 again
+      await notifier.refresh();
+      expect(
+        searchCalls,
+        [('進擊', 1), ('进击', 1), ('进击', 2), ('進擊', 1), ('进击', 1)],
+      );
     });
   });
 }

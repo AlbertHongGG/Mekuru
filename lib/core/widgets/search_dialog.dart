@@ -5,14 +5,12 @@ import 'package:flutter/services.dart';
 class SearchDialog extends StatefulWidget {
   final String initialQuery;
   final ValueChanged<String> onSearch;
-  final VoidCallback onClear;
   final String hintText;
 
   const SearchDialog({
     super.key,
     required this.initialQuery,
     required this.onSearch,
-    required this.onClear,
     this.hintText = 'Search...',
   });
 
@@ -42,13 +40,13 @@ class _SearchDialogState extends State<SearchDialog> {
 
   void _handleClear() {
     _controller.clear();
-    widget.onClear();
+    _focusNode.requestFocus();
     setState(() {});
   }
 
   void _submit() {
     HapticFeedback.lightImpact();
-    widget.onSearch(_controller.text);
+    widget.onSearch(_controller.text.trim());
     Navigator.of(context).pop();
   }
 

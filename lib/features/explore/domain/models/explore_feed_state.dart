@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:mekuru/core/search/search_query.dart';
 import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:mekuru/features/explore/domain/models/explore_filter_criteria.dart';
 
@@ -39,7 +40,7 @@ class ExploreFeedState {
   final List<ComicCardData> displayComics;
   final int currentPage;
   final bool hasNext;
-  final String searchQuery;
+  final SearchQuery searchQuery;
   final ExploreFilterCriteria filter;
   final Set<String> knownTags;
   final String? errorMessage;
@@ -51,7 +52,7 @@ class ExploreFeedState {
     this.displayComics = const [],
     this.currentPage = 0,
     this.hasNext = false,
-    this.searchQuery = '',
+    this.searchQuery = const SearchQuery.empty(),
     this.filter = const ExploreFilterCriteria(),
     this.knownTags = const {},
     this.errorMessage,
@@ -91,7 +92,7 @@ class ExploreFeedState {
     List<ComicCardData>? displayComics,
     int? currentPage,
     bool? hasNext,
-    String? searchQuery,
+    SearchQuery? searchQuery,
     ExploreFilterCriteria? filter,
     Set<String>? knownTags,
     String? errorMessage,

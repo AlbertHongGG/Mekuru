@@ -1,34 +1,31 @@
+import 'package:mekuru/core/search/search_query.dart';
 import 'package:mekuru/features/library/domain/models/comic_record.dart';
 import 'package:mekuru/features/library/domain/models/library_sort_mode.dart';
 
-/// Encapsulates all query, filter, and sort conditions for the library.
-/// Provides pure domain filtering and sorting logic.
+/// 封裝書庫篩選（來源、繁簡雙向搜尋查詢）與排序條件的純領域值物件。
 class LibraryFilterCriteria {
   final String? providerId;
-  final String searchQuery;
+  final SearchQuery searchQuery;
   final LibrarySortMode sortMode;
 
   const LibraryFilterCriteria({
     this.providerId,
-    this.searchQuery = '',
+    this.searchQuery = const SearchQuery.empty(),
     this.sortMode = LibrarySortMode.added,
   });
 
-  /// Evaluates whether a given [ComicRecord] matches the current criteria.
+  /// 評估單一書庫紀錄是否符合目前來源與搜尋變體（繁／簡／原文）條件。
   bool matches(ComicRecord record) {
     if (providerId != null && record.providerId != providerId) {
       return false;
     }
-    if (searchQuery.isNotEmpty) {
-      final query = searchQuery.toLowerCase();
-      if (!record.title.toLowerCase().contains(query)) {
-        return false;
-      }
+    if (searchQuery.isNotEmpty && !searchQuery.matchesText(record.title)) {
+      return false;
     }
     return true;
   }
 
-  /// Applies filtering and sorting to [source] and returns the resulting list.
+  /// 套用篩選與排序條件並回傳結果清單。
   List<ComicRecord> apply(List<ComicRecord> source) {
     final filtered = source.where(matches).toList();
     filtered.sort((a, b) => sortMode.strategy.compare(a, b));
@@ -38,7 +35,7 @@ class LibraryFilterCriteria {
   LibraryFilterCriteria copyWith({
     String? providerId,
     bool clearProviderFilter = false,
-    String? searchQuery,
+    SearchQuery? searchQuery,
     LibrarySortMode? sortMode,
   }) {
     return LibraryFilterCriteria(

@@ -1,14 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/data/local/i_local_storage.dart';
 import 'package:mekuru/core/data/local/local_storage_providers.dart';
 import 'package:mekuru/core/data/providers/repository_providers.dart';
 import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
+import 'package:mekuru/core/search/search_query.dart';
+import 'package:mekuru/core/search/search_query_resolver.dart';
 import 'package:mekuru/features/archive/domain/managers/local_library_manager.dart';
 import 'package:mekuru/features/comic/domain/models/comic_base.dart';
 import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
-import 'package:mekuru/features/comic/domain/usecases/search_comics_usecase.dart';
+import 'package:mekuru/features/comic/domain/services/comic_search_session.dart';
 import 'package:mekuru/features/explore/domain/models/explore_feed_state.dart';
 import 'package:mekuru/features/explore/domain/models/explore_filter_criteria.dart';
 
@@ -22,9 +25,12 @@ enum _FetchMode { initial, refresh, append }
 ///    過期回應一律安全丟棄。
 /// 3. 跨頁依 `(providerId, comicId)` 去重合併，防止來源分頁位移造成重複卡片或 Duplicate Key。
 /// 4. 於狀態層同步派生 `displayComics`，並對篩選後的連續空頁實施熔斷保護。
+/// 5. 搜尋模式統一透過 [SearchQueryResolver] 與有狀態 [ComicSearchSession] 執行繁簡雙向查詢，
+///    並於各變體耗盡時自動止損。
 class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String> {
   late ILocalStorage<dynamic> _tagsBox;
 
+  ComicSearchSession? _activeSearchSession;
   int _requestGeneration = 0;
   bool _isDisposed = false;
 
@@ -36,6 +42,7 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
   ExploreFeedState build(String arg) {
     _isDisposed = false;
     _requestGeneration = 0;
+    _activeSearchSession = null;
     _tagsBox = ref.watch(tagsBoxProvider);
 
     final loadedKnownTags =
@@ -59,6 +66,7 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
     ref.onDispose(() {
       _isDisposed = true;
       _requestGeneration++;
+      _activeSearchSession = null;
     });
 
     Future.microtask(loadInitial);
@@ -77,6 +85,8 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
   Future<void> loadInitial() async {
     if (_isDisposed) return;
     final generation = ++_requestGeneration;
+
+    _resetSearchSessionForCurrentQuery();
 
     state = state.copyWith(
       status: FeedStatus.initialLoading,
@@ -99,6 +109,8 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
   Future<void> refresh() async {
     if (_isDisposed) return;
     final generation = ++_requestGeneration;
+
+    _resetSearchSessionForCurrentQuery();
 
     final nextStatus = state.rawComics.isEmpty
         ? FeedStatus.initialLoading
@@ -145,14 +157,15 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
     );
   }
 
-  /// 更新搜尋關鍵字並重新載入（立即搶佔進行中的任何舊請求）。
+  /// 更新搜尋關鍵字並透過統一 [SearchQueryResolver] 展開繁簡變體後重新載入。
   Future<void> search(String rawQuery) async {
     if (_isDisposed) return;
-    final normalizedQuery = rawQuery.trim();
     final generation = ++_requestGeneration;
+    final previewQuery = SearchQuery.literal(rawQuery);
+    _activeSearchSession = null;
 
     state = state.copyWith(
-      searchQuery: normalizedQuery,
+      searchQuery: previewQuery,
       status: FeedStatus.initialLoading,
       rawComics: const [],
       displayComics: const [],
@@ -161,6 +174,22 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
       consecutiveFilteredEmptyPages: 0,
       clearError: true,
     );
+
+    final resolvedQuery =
+        await ref.read(searchQueryResolverProvider).resolve(rawQuery);
+    if (_isDisposed || generation != _requestGeneration) return;
+
+    if (resolvedQuery.isNotEmpty) {
+      _activeSearchSession = ComicSearchSession(
+        repository: ref.read(comicRepositoryProvider),
+        providerId: arg,
+        query: resolvedQuery,
+      );
+    }
+
+    if (state.searchQuery != resolvedQuery) {
+      state = state.copyWith(searchQuery: resolvedQuery);
+    }
 
     await _fetchPage(
       page: 1,
@@ -188,6 +217,19 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
     ref.read(notificationProvider.notifier).showInfo('已重置標籤過濾');
   }
 
+  void _resetSearchSessionForCurrentQuery() {
+    final query = state.searchQuery;
+    if (query.isNotEmpty) {
+      _activeSearchSession = ComicSearchSession(
+        repository: ref.read(comicRepositoryProvider),
+        providerId: arg,
+        query: query,
+      );
+    } else {
+      _activeSearchSession = null;
+    }
+  }
+
   void _applyFilter(ExploreFilterCriteria nextFilter) {
     final nextDisplay = nextFilter.apply(state.rawComics);
     state = state.copyWith(
@@ -202,17 +244,36 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
     required int generation,
     required _FetchMode mode,
   }) async {
-    final repo = ref.read(comicRepositoryProvider);
-    final searchUseCase = ref.read(searchComicsUseCaseProvider);
-    final querySnapshot = state.searchQuery;
+    final session = _activeSearchSession;
+    final Result<PaginatedResult<IComicItem>, Failure> result;
 
-    final Result<PaginatedResult<IComicItem>, Failure> result =
-        querySnapshot.isNotEmpty
-            ? await searchUseCase.execute(arg, querySnapshot, page)
-            : await repo.exploreComics(arg, page);
+    if (session != null) {
+      final sessionResult = await session.fetchPage(page);
+      if (_isDisposed || generation != _requestGeneration) return;
 
-    // 世代不符或已銷毀：安全丟棄過期回應
-    if (_isDisposed || generation != _requestGeneration) return;
+      late final Result<PaginatedResult<IComicItem>, Failure> unwrapped;
+      sessionResult.fold(
+        (outcome) {
+          if (outcome.hasPartialFailures) {
+            debugPrint(
+              '[ExploreNotifier] Partial search failures on page $page: '
+              '${outcome.partialFailures.map((f) => f.message).join(', ')}',
+            );
+          }
+          unwrapped = Success<PaginatedResult<IComicItem>, Failure>(
+            outcome.paginated,
+          );
+        },
+        (failure) {
+          unwrapped = Error<PaginatedResult<IComicItem>, Failure>(failure);
+        },
+      );
+      result = unwrapped;
+    } else {
+      final repo = ref.read(comicRepositoryProvider);
+      result = await repo.exploreComics(arg, page);
+      if (_isDisposed || generation != _requestGeneration) return;
+    }
 
     result.fold(
       (paginated) {
@@ -240,7 +301,6 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
               ? 0
               : state.consecutiveFilteredEmptyPages + 1;
         } else {
-          // 首次或刷新即套用篩選且無命中時，計入第 1 頁空頁，容許後續自動補頁至上限
           nextConsecutiveEmpty =
               (state.filter.isActive && nextDisplay.isEmpty) ? 1 : 0;
         }
@@ -274,7 +334,6 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
                 errorMessage: failure.message,
               );
             } else {
-              // 保留現有資料，不因下拉刷新失敗清成白屏
               state = state.copyWith(
                 status:
                     state.hasNext ? FeedStatus.ready : FeedStatus.exhausted,
@@ -282,7 +341,6 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
               );
             }
           case _FetchMode.append:
-            // 保留現有清單與頁碼，僅於頁尾呈現局部錯誤與重試
             state = state.copyWith(
               status: FeedStatus.appendFailure,
               errorMessage: failure.message,

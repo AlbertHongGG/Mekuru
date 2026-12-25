@@ -23,7 +23,9 @@ class ExplorePage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          state.searchQuery.isNotEmpty ? '搜尋: ${state.searchQuery}' : '探索',
+          state.searchQuery.isNotEmpty
+              ? '搜尋: ${state.searchQuery.raw}'
+              : '探索',
         ),
         centerTitle: false,
         actions: [
@@ -129,10 +131,9 @@ class ExplorePage extends ConsumerWidget {
           showDialog(
             context: context,
             builder: (_) => SearchDialog(
-              initialQuery: state.searchQuery,
+              initialQuery: state.searchQuery.raw,
               hintText: '在探索中搜尋...',
               onSearch: notifier.search,
-              onClear: () => notifier.search(''),
             ),
           );
         }
@@ -180,7 +181,7 @@ class ExplorePage extends ConsumerWidget {
       color: AppColors.primary,
       onRefresh: notifier.refresh,
       child: ResponsiveComicGrid(
-        key: ValueKey('explore_grid_${sourceId}_${state.searchQuery}'),
+        key: ValueKey('explore_grid_${sourceId}_${state.searchQuery.raw}'),
         comics: state.displayComics,
         canAutoPrefetch: state.canAutoPrefetch,
         prefetchToken: state.currentPage,

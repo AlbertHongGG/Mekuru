@@ -101,7 +101,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(state.searchQuery.isNotEmpty ? '搜尋: ${state.searchQuery}' : '書庫'),
+        title: Text(state.searchQuery.isNotEmpty
+            ? '搜尋: ${state.searchQuery.raw}'
+            : '書庫'),
         centerTitle: false,
         actions: [
           IconButton(
@@ -139,13 +141,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 showDialog(
                   context: context,
                   builder: (_) => SearchDialog(
-                    initialQuery: state.searchQuery,
+                    initialQuery: state.searchQuery.raw,
                     hintText: '在書庫中搜尋...',
                     onSearch: (query) {
                       ref.read(libraryProvider.notifier).setSearchQuery(query);
-                    },
-                    onClear: () {
-                      ref.read(libraryProvider.notifier).setSearchQuery('');
                     },
                   ),
                 );

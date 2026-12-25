@@ -94,28 +94,21 @@ class ArchivePage extends ConsumerWidget {
                       bottom: 8,
                       top: ongoingTasks.isEmpty ? 8 : 24,
                     ),
-                    headerTrailing: InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: () async {
-                        await ref
-                            .read(archiveCoordinatorProvider.notifier)
-                            .clearCompletedTasks();
-                        ref
-                            .read(notificationProvider.notifier)
-                            .showInfo('已清除完成的任務紀錄');
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        child: Text(
-                          '清除',
-                          style: TextStyle(
-                            fontFamily: 'Outfit',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white54 : AppColors.primary,
+                    headerTrailing: Tooltip(
+                      message: '清除已完成紀錄',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _showClearCompletedBottomSheet(context, ref),
+                          child: SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 20,
+                              color: isDark ? Colors.white54 : AppColors.primary,
+                            ),
                           ),
                         ),
                       ),
@@ -167,6 +160,21 @@ class ArchivePage extends ConsumerWidget {
         ref.read(notificationProvider.notifier).showInfo('已移除任務紀錄');
       },
       onDeleteComic: () => _showDeleteBottomSheet(context, ref, task),
+    );
+  }
+
+  void _showClearCompletedBottomSheet(BuildContext context, WidgetRef ref) {
+    AppConfirmBottomSheet.show(
+      context: context,
+      title: '清除已完成任務紀錄',
+      confirmText: '滑動以清除',
+      onConfirmed: (ctx) async {
+        Navigator.pop(ctx);
+        await ref
+            .read(archiveCoordinatorProvider.notifier)
+            .clearCompletedTasks();
+        ref.read(notificationProvider.notifier).showInfo('已清除完成的任務紀錄');
+      },
     );
   }
 

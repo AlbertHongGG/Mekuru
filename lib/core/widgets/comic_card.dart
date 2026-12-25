@@ -3,6 +3,8 @@ import 'package:mekuru/core/widgets/comic_image.dart';
 import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 
 class ComicCard extends StatelessWidget {
+  static const int maxVisibleTags = 3;
+
   final ComicCardData data;
   final int? targetDecodeWidth;
   final VoidCallback? onTap;
@@ -84,58 +86,73 @@ class ComicCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           SizedBox(
-            height: 16,
-            child: Row(
-              children: [
-                if (data.tags.isNotEmpty)
-                  ...data.tags.map((tag) => Flexible(
-                    flex: 1,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 4.0),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).brightness == Brightness.dark 
-                              ? Colors.white10 
-                              : Colors.black.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          tag,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.grey, fontSize: 10),
-                        ),
-                      ),
-                    ),
-                  )),
-                if (data.progressLabel != null) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).brightness == Brightness.dark 
-                          ? Colors.blue.withValues(alpha: 0.2) 
-                          : Colors.blue.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      data.progressLabel!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Theme.of(context).brightness == Brightness.dark ? Colors.blue[300] : Colors.blue[800], 
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+            height: 18,
+            child: _buildTagRow(context),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildTagRow(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final visibleTags = data.tags
+        .map((t) => t.trim())
+        .where((t) => t.isNotEmpty)
+        .take(maxVisibleTags)
+        .toList(growable: false);
+
+    return Row(
+      children: [
+        for (int i = 0; i < visibleTags.length; i++)
+          Flexible(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 4.0),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white10
+                      : Colors.black.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  visibleTags[i],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontSize: 10,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (data.progressLabel != null) ...[
+          const SizedBox(width: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? Colors.blue.withValues(alpha: 0.2)
+                  : Colors.blue.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              data.progressLabel!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: isDark ? Colors.blue[300] : Colors.blue[800],
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -74,20 +74,23 @@ class ArchiveTaskTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (task.canPause && onPause != null)
+                        if (task.canPause && onPause != null) ...[
                           _buildIconAction(
                             icon: Icons.pause_rounded,
                             tooltip: '暫停',
                             color: isDark ? Colors.white70 : AppColors.primary,
                             onPressed: onPause!,
-                          )
-                        else if (task.canResume && onResume != null)
+                          ),
+                          const SizedBox(width: 2),
+                        ] else if (task.canResume && onResume != null) ...[
                           _buildIconAction(
                             icon: Icons.play_arrow_rounded,
                             tooltip: '繼續',
                             color: isDark ? Colors.white70 : AppColors.primary,
                             onPressed: onResume!,
                           ),
+                          const SizedBox(width: 2),
+                        ],
                         _buildIconAction(
                           icon: Icons.more_vert_rounded,
                           tooltip: '更多操作',
@@ -332,14 +335,20 @@ class ArchiveTaskTile extends StatelessWidget {
     required Color color,
     required VoidCallback onPressed,
   }) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(icon, size: 20, color: color),
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-      visualDensity: VisualDensity.compact,
-      splashRadius: 18,
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            width: 28,
+            height: 28,
+            child: Icon(icon, size: 20, color: color),
+          ),
+        ),
+      ),
     );
   }
 

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/error/failures.dart';
 import 'package:mekuru/core/error/result.dart';
+import 'package:mekuru/core/widgets/swipe_to_obliterate_button.dart';
 import 'package:mekuru/features/archive/domain/models/archive_task.dart';
 import 'package:mekuru/features/archive/presentation/pages/archive_page.dart';
 import 'package:mekuru/features/archive/presentation/providers/archive_coordinator.dart';
@@ -210,12 +211,18 @@ void main() {
     expect(find.text('進行中'), findsOneWidget);
     expect(find.text('1 項'), findsOneWidget);
     expect(find.text('已完成'), findsOneWidget);
-    expect(find.text('清除'), findsOneWidget);
+    expect(find.byTooltip('清除已完成紀錄'), findsOneWidget);
+    expect(find.text('清除'), findsNothing);
 
     // Chapter & page counts are both displayed cleanly
     expect(find.text('1 / 2 章'), findsOneWidget);
     expect(find.text('第 2 話 怪物誕生'), findsOneWidget);
     expect(find.text('4 / 18 頁'), findsOneWidget);
+
+    // Action buttons on ongoing row sit tightly next to each other
+    final pauseCenter = tester.getCenter(find.byTooltip('暫停'));
+    final moreCenter = tester.getCenter(find.byTooltip('更多操作').first);
+    expect((moreCenter.dx - pauseCenter.dx).abs(), lessThan(36));
 
     // Completed task shows compact summary with localized provider name
     expect(find.text('已完成作品'), findsOneWidget);
@@ -236,8 +243,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(coordinator.cancelledIds, ['copymg_c1']);
 
-    // Clear completed tasks
-    await tester.tap(find.text('清除'));
+    // Tap trash icon -> opens swipe-to-confirm sheet without clearing immediately
+    await tester.tap(find.byTooltip('清除已完成紀錄'));
+    await tester.pumpAndSettle();
+    expect(find.text('清除已完成任務紀錄'), findsOneWidget);
+    expect(find.text('滑動以清除'), findsOneWidget);
+    expect(coordinator.clearedCompleted, isFalse);
+
+    // Swipe right on slider thumb to confirm clearing
+    final slider = find.byType(SwipeToObliterateButton);
+    final sliderSize = tester.getSize(slider);
+    final thumbCenter =
+        tester.getCenter(find.byIcon(Icons.arrow_forward_ios_rounded));
+    final gesture = await tester.startGesture(thumbCenter);
+    await tester.pump();
+    for (int i = 0; i < 10; i++) {
+      await gesture.moveBy(Offset(sliderSize.width / 8, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
     await tester.pumpAndSettle();
     expect(coordinator.clearedCompleted, isTrue);
     expect(find.text('目前沒有封存任務'), findsOneWidget);

@@ -38,8 +38,6 @@ class BackupNotifier extends Notifier<BackupState> {
       final outputFileUri = await FilePicker.saveFile(
         dialogTitle: '匯出備份檔案',
         fileName: fileName,
-        type: FileType.custom,
-        allowedExtensions: ['mekurubak'],
         bytes: Uint8List.fromList(compressedBytes),
       );
 

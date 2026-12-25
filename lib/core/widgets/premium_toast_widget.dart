@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/notifications/domain/in_app_notification.dart';
 
 class PremiumToastWidget extends StatelessWidget {

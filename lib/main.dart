@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/theme/app_theme.dart';
@@ -16,7 +16,7 @@ import 'package:mekuru/features/library/domain/services/local_interaction_sync_s
 
 import 'package:mekuru/features/splash/presentation/pages/splash_page.dart';
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:mekuru/core/routes/app_routes.dart';
 import 'package:mekuru/features/logger/presentation/pages/system_log_viewer_screen.dart';
 import 'package:mekuru/features/logger/presentation/pages/api_log_list_page.dart';

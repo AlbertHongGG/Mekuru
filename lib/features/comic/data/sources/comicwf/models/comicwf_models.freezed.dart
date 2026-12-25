@@ -29,16 +29,21 @@ $CwComicDetailCopyWith<CwComicDetail> get copyWith => _$CwComicDetailCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwComicDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.cover, cover) || other.cover == cover)&&const DeepCollectionEquality().equals(other.tags, tags)&&(identical(other.desc, desc) || other.desc == desc)&&(identical(other.trace, trace) || other.trace == trace));
+  final _this = this as CwComicDetail;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwComicDetail&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.cover, _this.cover) || other.cover == _this.cover)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&(identical(other.desc, _this.desc) || other.desc == _this.desc)&&(identical(other.trace, _this.trace) || other.trace == _this.trace));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,cover,const DeepCollectionEquality().hash(tags),desc,trace);
+int get hashCode {
+  final _this = this as CwComicDetail;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.cover,const DeepCollectionEquality().hash(_this.tags),_this.desc,_this.trace);
+}
 
 @override
 String toString() {
-  return 'CwComicDetail(id: $id, name: $name, cover: $cover, tags: $tags, desc: $desc, trace: $trace)';
+  final _this = this as CwComicDetail;
+  return 'CwComicDetail(id: ${_this.id}, name: ${_this.name}, cover: ${_this.cover}, tags: ${_this.tags}, desc: ${_this.desc}, trace: ${_this.trace})';
 }
 
 
@@ -246,16 +251,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwComicDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.cover, cover) || other.cover == cover)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.desc, desc) || other.desc == desc)&&(identical(other.trace, trace) || other.trace == trace));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwComicDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.cover, cover) || other.cover == cover)&&const DeepCollectionEquality().equals(other.tags, _tags)&&(identical(other.desc, desc) || other.desc == desc)&&(identical(other.trace, trace) || other.trace == trace));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,cover,const DeepCollectionEquality().hash(_tags),desc,trace);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,cover,const DeepCollectionEquality().hash(_tags),desc,trace);
+}
 
 @override
 String toString() {
-  return 'CwComicDetail(id: $id, name: $name, cover: $cover, tags: $tags, desc: $desc, trace: $trace)';
+    return 'CwComicDetail(id: $id, name: $name, cover: $cover, tags: $tags, desc: $desc, trace: $trace)';
 }
 
 
@@ -315,16 +322,21 @@ $CwChapterInfoCopyWith<CwChapterInfo> get copyWith => _$CwChapterInfoCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwChapterInfo&&const DeepCollectionEquality().equals(other.chapterId, chapterId)&&(identical(other.chapterName, chapterName) || other.chapterName == chapterName)&&(identical(other.chapterCover, chapterCover) || other.chapterCover == chapterCover)&&(identical(other.createTime, createTime) || other.createTime == createTime));
+  final _this = this as CwChapterInfo;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwChapterInfo&&const DeepCollectionEquality().equals(other.chapterId, _this.chapterId)&&(identical(other.chapterName, _this.chapterName) || other.chapterName == _this.chapterName)&&(identical(other.chapterCover, _this.chapterCover) || other.chapterCover == _this.chapterCover)&&(identical(other.createTime, _this.createTime) || other.createTime == _this.createTime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(chapterId),chapterName,chapterCover,createTime);
+int get hashCode {
+  final _this = this as CwChapterInfo;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.chapterId),_this.chapterName,_this.chapterCover,_this.createTime);
+}
 
 @override
 String toString() {
-  return 'CwChapterInfo(chapterId: $chapterId, chapterName: $chapterName, chapterCover: $chapterCover, createTime: $createTime)';
+  final _this = this as CwChapterInfo;
+  return 'CwChapterInfo(chapterId: ${_this.chapterId}, chapterName: ${_this.chapterName}, chapterCover: ${_this.chapterCover}, createTime: ${_this.createTime})';
 }
 
 
@@ -520,16 +532,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwChapterInfo&&const DeepCollectionEquality().equals(other.chapterId, chapterId)&&(identical(other.chapterName, chapterName) || other.chapterName == chapterName)&&(identical(other.chapterCover, chapterCover) || other.chapterCover == chapterCover)&&(identical(other.createTime, createTime) || other.createTime == createTime));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwChapterInfo&&const DeepCollectionEquality().equals(other.chapterId, chapterId)&&(identical(other.chapterName, chapterName) || other.chapterName == chapterName)&&(identical(other.chapterCover, chapterCover) || other.chapterCover == chapterCover)&&(identical(other.createTime, createTime) || other.createTime == createTime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(chapterId),chapterName,chapterCover,createTime);
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(chapterId),chapterName,chapterCover,createTime);
+}
 
 @override
 String toString() {
-  return 'CwChapterInfo(chapterId: $chapterId, chapterName: $chapterName, chapterCover: $chapterCover, createTime: $createTime)';
+    return 'CwChapterInfo(chapterId: $chapterId, chapterName: $chapterName, chapterCover: $chapterCover, createTime: $createTime)';
 }
 
 
@@ -587,16 +601,21 @@ $CwChapterListCopyWith<CwChapterList> get copyWith => _$CwChapterListCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwChapterList&&const DeepCollectionEquality().equals(other.chapters, chapters)&&(identical(other.total, total) || other.total == total));
+  final _this = this as CwChapterList;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwChapterList&&const DeepCollectionEquality().equals(other.chapters, _this.chapters)&&(identical(other.total, _this.total) || other.total == _this.total));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(chapters),total);
+int get hashCode {
+  final _this = this as CwChapterList;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.chapters),_this.total);
+}
 
 @override
 String toString() {
-  return 'CwChapterList(chapters: $chapters, total: $total)';
+  final _this = this as CwChapterList;
+  return 'CwChapterList(chapters: ${_this.chapters}, total: ${_this.total})';
 }
 
 
@@ -794,16 +813,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwChapterList&&const DeepCollectionEquality().equals(other._chapters, _chapters)&&(identical(other.total, total) || other.total == total));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwChapterList&&const DeepCollectionEquality().equals(other.chapters, _chapters)&&(identical(other.total, total) || other.total == total));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_chapters),total);
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_chapters),total);
+}
 
 @override
 String toString() {
-  return 'CwChapterList(chapters: $chapters, total: $total)';
+    return 'CwChapterList(chapters: $chapters, total: $total)';
 }
 
 
@@ -859,16 +880,21 @@ $CwChapterImageCopyWith<CwChapterImage> get copyWith => _$CwChapterImageCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwChapterImage&&(identical(other.url, url) || other.url == url)&&(identical(other.height, height) || other.height == height)&&(identical(other.width, width) || other.width == width));
+  final _this = this as CwChapterImage;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwChapterImage&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.height, _this.height) || other.height == _this.height)&&(identical(other.width, _this.width) || other.width == _this.width));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,url,height,width);
+int get hashCode {
+  final _this = this as CwChapterImage;
+  return Object.hash(runtimeType,_this.url,_this.height,_this.width);
+}
 
 @override
 String toString() {
-  return 'CwChapterImage(url: $url, height: $height, width: $width)';
+  final _this = this as CwChapterImage;
+  return 'CwChapterImage(url: ${_this.url}, height: ${_this.height}, width: ${_this.width})';
 }
 
 
@@ -1062,16 +1088,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwChapterImage&&(identical(other.url, url) || other.url == url)&&(identical(other.height, height) || other.height == height)&&(identical(other.width, width) || other.width == width));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwChapterImage&&(identical(other.url, url) || other.url == url)&&(identical(other.height, height) || other.height == height)&&(identical(other.width, width) || other.width == width));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,url,height,width);
+int get hashCode {
+    return Object.hash(runtimeType,url,height,width);
+}
 
 @override
 String toString() {
-  return 'CwChapterImage(url: $url, height: $height, width: $width)';
+    return 'CwChapterImage(url: $url, height: $height, width: $width)';
 }
 
 
@@ -1128,16 +1156,21 @@ $CwChapterReadDataCopyWith<CwChapterReadData> get copyWith => _$CwChapterReadDat
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwChapterReadData&&const DeepCollectionEquality().equals(other.imgs, imgs));
+  final _this = this as CwChapterReadData;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwChapterReadData&&const DeepCollectionEquality().equals(other.imgs, _this.imgs));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(imgs));
+int get hashCode {
+  final _this = this as CwChapterReadData;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.imgs));
+}
 
 @override
 String toString() {
-  return 'CwChapterReadData(imgs: $imgs)';
+  final _this = this as CwChapterReadData;
+  return 'CwChapterReadData(imgs: ${_this.imgs})';
 }
 
 
@@ -1333,16 +1366,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwChapterReadData&&const DeepCollectionEquality().equals(other._imgs, _imgs));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwChapterReadData&&const DeepCollectionEquality().equals(other.imgs, _imgs));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_imgs));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_imgs));
+}
 
 @override
 String toString() {
-  return 'CwChapterReadData(imgs: $imgs)';
+    return 'CwChapterReadData(imgs: $imgs)';
 }
 
 
@@ -1397,16 +1432,21 @@ $CwSearchModuleItemCopyWith<CwSearchModuleItem> get copyWith => _$CwSearchModule
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwSearchModuleItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.cover, cover) || other.cover == cover)&&const DeepCollectionEquality().equals(other.tags, tags)&&(identical(other.desc, desc) || other.desc == desc));
+  final _this = this as CwSearchModuleItem;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwSearchModuleItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.cover, _this.cover) || other.cover == _this.cover)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&(identical(other.desc, _this.desc) || other.desc == _this.desc));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,cover,const DeepCollectionEquality().hash(tags),desc);
+int get hashCode {
+  final _this = this as CwSearchModuleItem;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.cover,const DeepCollectionEquality().hash(_this.tags),_this.desc);
+}
 
 @override
 String toString() {
-  return 'CwSearchModuleItem(id: $id, name: $name, cover: $cover, tags: $tags, desc: $desc)';
+  final _this = this as CwSearchModuleItem;
+  return 'CwSearchModuleItem(id: ${_this.id}, name: ${_this.name}, cover: ${_this.cover}, tags: ${_this.tags}, desc: ${_this.desc})';
 }
 
 
@@ -1610,16 +1650,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwSearchModuleItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.cover, cover) || other.cover == cover)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.desc, desc) || other.desc == desc));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwSearchModuleItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.cover, cover) || other.cover == cover)&&const DeepCollectionEquality().equals(other.tags, _tags)&&(identical(other.desc, desc) || other.desc == desc));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,cover,const DeepCollectionEquality().hash(_tags),desc);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,cover,const DeepCollectionEquality().hash(_tags),desc);
+}
 
 @override
 String toString() {
-  return 'CwSearchModuleItem(id: $id, name: $name, cover: $cover, tags: $tags, desc: $desc)';
+    return 'CwSearchModuleItem(id: $id, name: $name, cover: $cover, tags: $tags, desc: $desc)';
 }
 
 
@@ -1678,16 +1720,21 @@ $CwSearchResultItemCopyWith<CwSearchResultItem> get copyWith => _$CwSearchResult
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwSearchResultItem&&(identical(other.moduleItem, moduleItem) || other.moduleItem == moduleItem));
+  final _this = this as CwSearchResultItem;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CwSearchResultItem&&(identical(other.moduleItem, _this.moduleItem) || other.moduleItem == _this.moduleItem));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,moduleItem);
+int get hashCode {
+  final _this = this as CwSearchResultItem;
+  return Object.hash(runtimeType,_this.moduleItem);
+}
 
 @override
 String toString() {
-  return 'CwSearchResultItem(moduleItem: $moduleItem)';
+  final _this = this as CwSearchResultItem;
+  return 'CwSearchResultItem(moduleItem: ${_this.moduleItem})';
 }
 
 
@@ -1886,16 +1933,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwSearchResultItem&&(identical(other.moduleItem, moduleItem) || other.moduleItem == moduleItem));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CwSearchResultItem&&(identical(other.moduleItem, moduleItem) || other.moduleItem == moduleItem));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,moduleItem);
+int get hashCode {
+    return Object.hash(runtimeType,moduleItem);
+}
 
 @override
 String toString() {
-  return 'CwSearchResultItem(moduleItem: $moduleItem)';
+    return 'CwSearchResultItem(moduleItem: $moduleItem)';
 }
 
 

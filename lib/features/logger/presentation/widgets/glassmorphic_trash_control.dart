@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 底部懸浮毛玻璃垃圾桶控制項（1:1 對齊 EquityTracker `GlassmorphicTrashControl`）。
 class GlassmorphicTrashControl extends StatelessWidget {

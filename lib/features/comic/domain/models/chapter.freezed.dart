@@ -29,16 +29,21 @@ $ChapterCopyWith<Chapter> get copyWith => _$ChapterCopyWithImpl<Chapter>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Chapter&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.order, order) || other.order == order)&&(identical(other.publishedAt, publishedAt) || other.publishedAt == publishedAt));
+  final _this = this as Chapter;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Chapter&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.order, _this.order) || other.order == _this.order)&&(identical(other.publishedAt, _this.publishedAt) || other.publishedAt == _this.publishedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,order,publishedAt);
+int get hashCode {
+  final _this = this as Chapter;
+  return Object.hash(runtimeType,_this.id,_this.title,_this.order,_this.publishedAt);
+}
 
 @override
 String toString() {
-  return 'Chapter(id: $id, title: $title, order: $order, publishedAt: $publishedAt)';
+  final _this = this as Chapter;
+  return 'Chapter(id: ${_this.id}, title: ${_this.title}, order: ${_this.order}, publishedAt: ${_this.publishedAt})';
 }
 
 
@@ -234,16 +239,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Chapter&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.order, order) || other.order == order)&&(identical(other.publishedAt, publishedAt) || other.publishedAt == publishedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Chapter&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.order, order) || other.order == order)&&(identical(other.publishedAt, publishedAt) || other.publishedAt == publishedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,order,publishedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,title,order,publishedAt);
+}
 
 @override
 String toString() {
-  return 'Chapter(id: $id, title: $title, order: $order, publishedAt: $publishedAt)';
+    return 'Chapter(id: $id, title: $title, order: $order, publishedAt: $publishedAt)';
 }
 
 

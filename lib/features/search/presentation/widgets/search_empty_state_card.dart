@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 
 /// 無最近搜尋紀錄時的純白／深色圓角空狀態卡片。

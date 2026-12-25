@@ -29,16 +29,21 @@ $ReadingPositionCopyWith<ReadingPosition> get copyWith => _$ReadingPositionCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReadingPosition&&(identical(other.pageIndex, pageIndex) || other.pageIndex == pageIndex)&&(identical(other.pageOffsetRatio, pageOffsetRatio) || other.pageOffsetRatio == pageOffsetRatio)&&(identical(other.anchorEdge, anchorEdge) || other.anchorEdge == anchorEdge));
+  final _this = this as ReadingPosition;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReadingPosition&&(identical(other.pageIndex, _this.pageIndex) || other.pageIndex == _this.pageIndex)&&(identical(other.pageOffsetRatio, _this.pageOffsetRatio) || other.pageOffsetRatio == _this.pageOffsetRatio)&&(identical(other.anchorEdge, _this.anchorEdge) || other.anchorEdge == _this.anchorEdge));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,pageIndex,pageOffsetRatio,anchorEdge);
+int get hashCode {
+  final _this = this as ReadingPosition;
+  return Object.hash(runtimeType,_this.pageIndex,_this.pageOffsetRatio,_this.anchorEdge);
+}
 
 @override
 String toString() {
-  return 'ReadingPosition(pageIndex: $pageIndex, pageOffsetRatio: $pageOffsetRatio, anchorEdge: $anchorEdge)';
+  final _this = this as ReadingPosition;
+  return 'ReadingPosition(pageIndex: ${_this.pageIndex}, pageOffsetRatio: ${_this.pageOffsetRatio}, anchorEdge: ${_this.anchorEdge})';
 }
 
 
@@ -232,16 +237,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReadingPosition&&(identical(other.pageIndex, pageIndex) || other.pageIndex == pageIndex)&&(identical(other.pageOffsetRatio, pageOffsetRatio) || other.pageOffsetRatio == pageOffsetRatio)&&(identical(other.anchorEdge, anchorEdge) || other.anchorEdge == anchorEdge));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReadingPosition&&(identical(other.pageIndex, pageIndex) || other.pageIndex == pageIndex)&&(identical(other.pageOffsetRatio, pageOffsetRatio) || other.pageOffsetRatio == pageOffsetRatio)&&(identical(other.anchorEdge, anchorEdge) || other.anchorEdge == anchorEdge));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,pageIndex,pageOffsetRatio,anchorEdge);
+int get hashCode {
+    return Object.hash(runtimeType,pageIndex,pageOffsetRatio,anchorEdge);
+}
 
 @override
 String toString() {
-  return 'ReadingPosition(pageIndex: $pageIndex, pageOffsetRatio: $pageOffsetRatio, anchorEdge: $anchorEdge)';
+    return 'ReadingPosition(pageIndex: $pageIndex, pageOffsetRatio: $pageOffsetRatio, anchorEdge: $anchorEdge)';
 }
 
 

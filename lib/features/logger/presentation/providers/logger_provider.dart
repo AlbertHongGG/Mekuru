@@ -11,44 +11,41 @@ final loggerRepositoryProvider = Provider<ILoggerRepository>((ref) {
   );
 });
 
-class SystemLogsNotifier extends StateNotifier<AsyncValue<List<SystemLogEntry>>> {
-  final ILoggerRepository repository;
-  StreamSubscription<void>? _subscription;
-
-  SystemLogsNotifier(this.repository) : super(const AsyncValue.loading()) {
-    loadLogs();
-    _subscription = repository.watchLogs().listen((_) {
+class SystemLogsNotifier extends AsyncNotifier<List<SystemLogEntry>> {
+  @override
+  Future<List<SystemLogEntry>> build() async {
+    final repository = ref.watch(loggerRepositoryProvider);
+    final subscription = repository.watchLogs().listen((_) {
       loadLogs();
     });
-  }
-
-  @override
-  void dispose() {
-    _subscription?.cancel();
-    super.dispose();
+    ref.onDispose(subscription.cancel);
+    return repository.getLogs();
   }
 
   Future<void> loadLogs() async {
+    final repository = ref.read(loggerRepositoryProvider);
     try {
       final logs = await repository.getLogs();
+      if (!ref.mounted) return;
       state = AsyncValue.data(logs);
     } catch (e, st) {
+      if (!ref.mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
 
   Future<void> clearLogs() async {
-    await repository.clearLogs();
+    await ref.read(loggerRepositoryProvider).clearLogs();
     await loadLogs();
   }
 
   Future<void> removeLog(String id) async {
-    await repository.deleteLog(id);
+    await ref.read(loggerRepositoryProvider).deleteLog(id);
     await loadLogs();
   }
 }
 
 final systemLogsProvider =
-    StateNotifierProvider<SystemLogsNotifier, AsyncValue<List<SystemLogEntry>>>(
-  (ref) => SystemLogsNotifier(ref.watch(loggerRepositoryProvider)),
+    AsyncNotifierProvider<SystemLogsNotifier, List<SystemLogEntry>>(
+  SystemLogsNotifier.new,
 );

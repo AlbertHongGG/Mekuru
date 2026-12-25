@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 
 /// 漫畫格線尾端狀態的強型別描述，與資料 `SliverGrid` 完全分離渲染。

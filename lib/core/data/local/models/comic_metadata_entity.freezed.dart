@@ -29,16 +29,21 @@ $ComicMetadataEntityCopyWith<ComicMetadataEntity> get copyWith => _$ComicMetadat
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicMetadataEntity&&(identical(other.id, id) || other.id == id)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.sourceUpdatedAt, sourceUpdatedAt) || other.sourceUpdatedAt == sourceUpdatedAt)&&(identical(other.totalChapters, totalChapters) || other.totalChapters == totalChapters)&&(identical(other.latestChapterTitle, latestChapterTitle) || other.latestChapterTitle == latestChapterTitle));
+  final _this = this as ComicMetadataEntity;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicMetadataEntity&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.sourceUpdatedAt, _this.sourceUpdatedAt) || other.sourceUpdatedAt == _this.sourceUpdatedAt)&&(identical(other.totalChapters, _this.totalChapters) || other.totalChapters == _this.totalChapters)&&(identical(other.latestChapterTitle, _this.latestChapterTitle) || other.latestChapterTitle == _this.latestChapterTitle));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,providerId,comicId,title,coverUrl,updatedAt,sourceUpdatedAt,totalChapters,latestChapterTitle);
+int get hashCode {
+  final _this = this as ComicMetadataEntity;
+  return Object.hash(runtimeType,_this.id,_this.providerId,_this.comicId,_this.title,_this.coverUrl,_this.updatedAt,_this.sourceUpdatedAt,_this.totalChapters,_this.latestChapterTitle);
+}
 
 @override
 String toString() {
-  return 'ComicMetadataEntity(id: $id, providerId: $providerId, comicId: $comicId, title: $title, coverUrl: $coverUrl, updatedAt: $updatedAt, sourceUpdatedAt: $sourceUpdatedAt, totalChapters: $totalChapters, latestChapterTitle: $latestChapterTitle)';
+  final _this = this as ComicMetadataEntity;
+  return 'ComicMetadataEntity(id: ${_this.id}, providerId: ${_this.providerId}, comicId: ${_this.comicId}, title: ${_this.title}, coverUrl: ${_this.coverUrl}, updatedAt: ${_this.updatedAt}, sourceUpdatedAt: ${_this.sourceUpdatedAt}, totalChapters: ${_this.totalChapters}, latestChapterTitle: ${_this.latestChapterTitle})';
 }
 
 
@@ -244,16 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicMetadataEntity&&(identical(other.id, id) || other.id == id)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.sourceUpdatedAt, sourceUpdatedAt) || other.sourceUpdatedAt == sourceUpdatedAt)&&(identical(other.totalChapters, totalChapters) || other.totalChapters == totalChapters)&&(identical(other.latestChapterTitle, latestChapterTitle) || other.latestChapterTitle == latestChapterTitle));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicMetadataEntity&&(identical(other.id, id) || other.id == id)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.sourceUpdatedAt, sourceUpdatedAt) || other.sourceUpdatedAt == sourceUpdatedAt)&&(identical(other.totalChapters, totalChapters) || other.totalChapters == totalChapters)&&(identical(other.latestChapterTitle, latestChapterTitle) || other.latestChapterTitle == latestChapterTitle));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,providerId,comicId,title,coverUrl,updatedAt,sourceUpdatedAt,totalChapters,latestChapterTitle);
+int get hashCode {
+    return Object.hash(runtimeType,id,providerId,comicId,title,coverUrl,updatedAt,sourceUpdatedAt,totalChapters,latestChapterTitle);
+}
 
 @override
 String toString() {
-  return 'ComicMetadataEntity(id: $id, providerId: $providerId, comicId: $comicId, title: $title, coverUrl: $coverUrl, updatedAt: $updatedAt, sourceUpdatedAt: $sourceUpdatedAt, totalChapters: $totalChapters, latestChapterTitle: $latestChapterTitle)';
+    return 'ComicMetadataEntity(id: $id, providerId: $providerId, comicId: $comicId, title: $title, coverUrl: $coverUrl, updatedAt: $updatedAt, sourceUpdatedAt: $sourceUpdatedAt, totalChapters: $totalChapters, latestChapterTitle: $latestChapterTitle)';
 }
 
 

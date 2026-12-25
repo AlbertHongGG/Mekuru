@@ -29,16 +29,21 @@ $ComicPageCopyWith<ComicPage> get copyWith => _$ComicPageCopyWithImpl<ComicPage>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicPage&&(identical(other.index, index) || other.index == index)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
+  final _this = this as ComicPage;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicPage&&(identical(other.index, _this.index) || other.index == _this.index)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,index,imageUrl);
+int get hashCode {
+  final _this = this as ComicPage;
+  return Object.hash(runtimeType,_this.index,_this.imageUrl);
+}
 
 @override
 String toString() {
-  return 'ComicPage(index: $index, imageUrl: $imageUrl)';
+  final _this = this as ComicPage;
+  return 'ComicPage(index: ${_this.index}, imageUrl: ${_this.imageUrl})';
 }
 
 
@@ -230,16 +235,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicPage&&(identical(other.index, index) || other.index == index)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicPage&&(identical(other.index, index) || other.index == index)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,index,imageUrl);
+int get hashCode {
+    return Object.hash(runtimeType,index,imageUrl);
+}
 
 @override
 String toString() {
-  return 'ComicPage(index: $index, imageUrl: $imageUrl)';
+    return 'ComicPage(index: $index, imageUrl: $imageUrl)';
 }
 
 

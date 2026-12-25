@@ -52,17 +52,19 @@ class ComicViewerState {
   }
 }
 
-class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState,
-    ({String providerId, String comicId, String chapterId})> {
+class ComicViewerNotifier extends Notifier<ComicViewerState> {
+  final ({String providerId, String comicId, String chapterId}) arg;
+
+  ComicViewerNotifier(this.arg);
+
   UserInteractionRepository? _interactionRepo;
   IComicItem? _comic;
   String? _chapterTitle;
   int? _chronologicalIndex;
 
   @override
-  ComicViewerState build(
-      ({String providerId, String comicId, String chapterId}) arg) {
-    Future.microtask(() => loadPages());
+  ComicViewerState build() {
+    Future.microtask(loadPages);
     return ComicViewerState();
   }
 
@@ -73,6 +75,7 @@ class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState,
       final result = await repo.getChapterImages(
           arg.providerId, arg.comicId, arg.chapterId);
       final pages = result.getOrThrow();
+      if (!ref.mounted) return;
 
       final interactionRepo = ref.read(userInteractionRepositoryProvider);
       final detailsState = ref.read(comicDetailsProvider(
@@ -103,6 +106,7 @@ class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState,
 
       final prevChapter = sequence.getPrevious(arg.chapterId);
       final nextChapter = sequence.getNext(arg.chapterId);
+      if (!ref.mounted) return;
 
       state = state.copyWith(
         isLoading: false,
@@ -126,6 +130,7 @@ class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState,
         );
       }
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(isLoading: false, error: e.toString());
       ref.read(notificationProvider.notifier).showError('讀取章節失敗: $e');
     }
@@ -151,6 +156,6 @@ class ComicViewerNotifier extends AutoDisposeFamilyNotifier<ComicViewerState,
 final comicViewerProvider = NotifierProvider.autoDispose.family<
     ComicViewerNotifier,
     ComicViewerState,
-    ({String providerId, String comicId, String chapterId})>(() {
-  return ComicViewerNotifier();
-});
+    ({String providerId, String comicId, String chapterId})>(
+  ComicViewerNotifier.new,
+);

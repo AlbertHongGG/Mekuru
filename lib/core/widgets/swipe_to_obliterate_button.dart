@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 class SwipeToObliterateButton extends StatefulWidget {
@@ -124,7 +124,7 @@ class _SwipeToObliterateButtonState extends State<SwipeToObliterateButton> with 
             borderRadius: BorderRadius.circular(100),
             color: trackColor,
             border: Border.all(
-              color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
+              color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05),
               width: 1,
             ),
           ),
@@ -183,7 +183,7 @@ class _SwipeToObliterateButtonState extends State<SwipeToObliterateButton> with 
                       color: thumbColor,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(isDark ? 0.3 : 0.15),
+                          color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.15),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),

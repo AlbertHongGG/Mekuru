@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 全 App 共用的分組卡片容器（單一真相來源）。
 ///

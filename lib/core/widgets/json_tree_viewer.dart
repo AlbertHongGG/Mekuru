@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 結構化 JSON 階層檢視器（對齊 EquityTracker DevTools Inspector 規範）。
 ///

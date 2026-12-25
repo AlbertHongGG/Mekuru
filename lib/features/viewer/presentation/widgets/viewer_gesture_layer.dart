@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/viewer/presentation/coordinators/viewer_gesture_coordinator.dart';
 
 /// 閱讀器全域手勢互動層，統一承接點擊事件並委派給 [ViewerGestureCoordinator] 判定意圖。

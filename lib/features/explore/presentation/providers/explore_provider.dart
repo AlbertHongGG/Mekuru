@@ -30,7 +30,11 @@ enum _FetchMode { initial, refresh, append }
 /// 4. 於狀態層同步派生 `displayComics`，並對篩選後的連續空頁實施熔斷保護。
 /// 5. 搜尋模式統一透過 [SearchQueryResolver] 與有狀態 [ComicSearchSession] 執行繁簡雙向查詢，
 ///    並於各變體耗盡時自動止損。
-class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String> {
+class ExploreNotifier extends Notifier<ExploreFeedState> {
+  final String arg;
+
+  ExploreNotifier(this.arg);
+
   late ILocalStorage<dynamic> _tagsBox;
 
   ComicSearchSession? _activeSearchSession;
@@ -43,7 +47,7 @@ class ExploreNotifier extends AutoDisposeFamilyNotifier<ExploreFeedState, String
   String get _isExcludeModeKey => '${arg}_isExcludeMode';
 
   @override
-  ExploreFeedState build(String arg) {
+  ExploreFeedState build() {
     _isDisposed = false;
     _requestGeneration = 0;
     _activeSearchSession = null;

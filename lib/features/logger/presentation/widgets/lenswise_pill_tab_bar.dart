@@ -1,5 +1,5 @@
 import 'dart:ui' show lerpDouble;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/logger/domain/models/api_log_category.dart';
 
 /// 3 席次決定論膠囊分頁欄（1:1 對齊 EquityTracker `LensWisePillTabBar`）。

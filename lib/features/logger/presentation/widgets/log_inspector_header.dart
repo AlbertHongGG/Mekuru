@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/logger/domain/models/api_log_entry.dart';
 
 /// API 日誌詳情頂部隨動看板（1:1 對齊 EquityTracker `LogInspectorHeader`）。

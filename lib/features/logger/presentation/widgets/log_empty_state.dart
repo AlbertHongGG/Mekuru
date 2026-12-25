@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 分頁專屬空白狀態元件（對齊 EquityTracker `PremiumEmptyState`）。
 class LogEmptyState extends StatelessWidget {

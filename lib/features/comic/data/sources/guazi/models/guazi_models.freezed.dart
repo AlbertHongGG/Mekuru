@@ -29,16 +29,21 @@ $GuaziComicDetailCopyWith<GuaziComicDetail> get copyWith => _$GuaziComicDetailCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziComicDetail&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.name, name) || other.name == name)&&(identical(other.author, author) || other.author == author)&&(identical(other.picThumb, picThumb) || other.picThumb == picThumb)&&(identical(other.pic, pic) || other.pic == pic)&&(identical(other.serialize, serialize) || other.serialize == serialize)&&(identical(other.content, content) || other.content == content)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName));
+  final _this = this as GuaziComicDetail;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziComicDetail&&const DeepCollectionEquality().equals(other.id, _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.picThumb, _this.picThumb) || other.picThumb == _this.picThumb)&&(identical(other.pic, _this.pic) || other.pic == _this.pic)&&(identical(other.serialize, _this.serialize) || other.serialize == _this.serialize)&&(identical(other.content, _this.content) || other.content == _this.content)&&(identical(other.categoryName, _this.categoryName) || other.categoryName == _this.categoryName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(id),name,author,picThumb,pic,serialize,content,categoryName);
+int get hashCode {
+  final _this = this as GuaziComicDetail;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.id),_this.name,_this.author,_this.picThumb,_this.pic,_this.serialize,_this.content,_this.categoryName);
+}
 
 @override
 String toString() {
-  return 'GuaziComicDetail(id: $id, name: $name, author: $author, picThumb: $picThumb, pic: $pic, serialize: $serialize, content: $content, categoryName: $categoryName)';
+  final _this = this as GuaziComicDetail;
+  return 'GuaziComicDetail(id: ${_this.id}, name: ${_this.name}, author: ${_this.author}, picThumb: ${_this.picThumb}, pic: ${_this.pic}, serialize: ${_this.serialize}, content: ${_this.content}, categoryName: ${_this.categoryName})';
 }
 
 
@@ -242,16 +247,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziComicDetail&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.name, name) || other.name == name)&&(identical(other.author, author) || other.author == author)&&(identical(other.picThumb, picThumb) || other.picThumb == picThumb)&&(identical(other.pic, pic) || other.pic == pic)&&(identical(other.serialize, serialize) || other.serialize == serialize)&&(identical(other.content, content) || other.content == content)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziComicDetail&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.name, name) || other.name == name)&&(identical(other.author, author) || other.author == author)&&(identical(other.picThumb, picThumb) || other.picThumb == picThumb)&&(identical(other.pic, pic) || other.pic == pic)&&(identical(other.serialize, serialize) || other.serialize == serialize)&&(identical(other.content, content) || other.content == content)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(id),name,author,picThumb,pic,serialize,content,categoryName);
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(id),name,author,picThumb,pic,serialize,content,categoryName);
+}
 
 @override
 String toString() {
-  return 'GuaziComicDetail(id: $id, name: $name, author: $author, picThumb: $picThumb, pic: $pic, serialize: $serialize, content: $content, categoryName: $categoryName)';
+    return 'GuaziComicDetail(id: $id, name: $name, author: $author, picThumb: $picThumb, pic: $pic, serialize: $serialize, content: $content, categoryName: $categoryName)';
 }
 
 
@@ -313,16 +320,21 @@ $GuaziChapterItemCopyWith<GuaziChapterItem> get copyWith => _$GuaziChapterItemCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziChapterItem&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.xid, xid)&&const DeepCollectionEquality().equals(other.addtime, addtime));
+  final _this = this as GuaziChapterItem;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziChapterItem&&const DeepCollectionEquality().equals(other.id, _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.xid, _this.xid)&&const DeepCollectionEquality().equals(other.addtime, _this.addtime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(id),name,const DeepCollectionEquality().hash(xid),const DeepCollectionEquality().hash(addtime));
+int get hashCode {
+  final _this = this as GuaziChapterItem;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.id),_this.name,const DeepCollectionEquality().hash(_this.xid),const DeepCollectionEquality().hash(_this.addtime));
+}
 
 @override
 String toString() {
-  return 'GuaziChapterItem(id: $id, name: $name, xid: $xid, addtime: $addtime)';
+  final _this = this as GuaziChapterItem;
+  return 'GuaziChapterItem(id: ${_this.id}, name: ${_this.name}, xid: ${_this.xid}, addtime: ${_this.addtime})';
 }
 
 
@@ -518,16 +530,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziChapterItem&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.xid, xid)&&const DeepCollectionEquality().equals(other.addtime, addtime));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziChapterItem&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.xid, xid)&&const DeepCollectionEquality().equals(other.addtime, addtime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(id),name,const DeepCollectionEquality().hash(xid),const DeepCollectionEquality().hash(addtime));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(id),name,const DeepCollectionEquality().hash(xid),const DeepCollectionEquality().hash(addtime));
+}
 
 @override
 String toString() {
-  return 'GuaziChapterItem(id: $id, name: $name, xid: $xid, addtime: $addtime)';
+    return 'GuaziChapterItem(id: $id, name: $name, xid: $xid, addtime: $addtime)';
 }
 
 
@@ -585,16 +599,21 @@ $GuaziImageListCopyWith<GuaziImageList> get copyWith => _$GuaziImageListCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziImageList&&const DeepCollectionEquality().equals(other.images, images));
+  final _this = this as GuaziImageList;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziImageList&&const DeepCollectionEquality().equals(other.images, _this.images));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(images));
+int get hashCode {
+  final _this = this as GuaziImageList;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.images));
+}
 
 @override
 String toString() {
-  return 'GuaziImageList(images: $images)';
+  final _this = this as GuaziImageList;
+  return 'GuaziImageList(images: ${_this.images})';
 }
 
 
@@ -790,16 +809,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziImageList&&const DeepCollectionEquality().equals(other._images, _images));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziImageList&&const DeepCollectionEquality().equals(other.images, _images));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_images));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_images));
+}
 
 @override
 String toString() {
-  return 'GuaziImageList(images: $images)';
+    return 'GuaziImageList(images: $images)';
 }
 
 
@@ -854,16 +875,21 @@ $GuaziImageItemCopyWith<GuaziImageItem> get copyWith => _$GuaziImageItemCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziImageItem&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.img, img) || other.img == img));
+  final _this = this as GuaziImageItem;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziImageItem&&const DeepCollectionEquality().equals(other.id, _this.id)&&(identical(other.img, _this.img) || other.img == _this.img));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(id),img);
+int get hashCode {
+  final _this = this as GuaziImageItem;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.id),_this.img);
+}
 
 @override
 String toString() {
-  return 'GuaziImageItem(id: $id, img: $img)';
+  final _this = this as GuaziImageItem;
+  return 'GuaziImageItem(id: ${_this.id}, img: ${_this.img})';
 }
 
 
@@ -1055,16 +1081,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziImageItem&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.img, img) || other.img == img));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziImageItem&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.img, img) || other.img == img));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(id),img);
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(id),img);
+}
 
 @override
 String toString() {
-  return 'GuaziImageItem(id: $id, img: $img)';
+    return 'GuaziImageItem(id: $id, img: $img)';
 }
 
 
@@ -1120,16 +1148,21 @@ $GuaziComicListCopyWith<GuaziComicList> get copyWith => _$GuaziComicListCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziComicList&&(identical(other.total, total) || other.total == total)&&(identical(other.page, page) || other.page == page)&&(identical(other.pageSize, pageSize) || other.pageSize == pageSize)&&const DeepCollectionEquality().equals(other.list, list));
+  final _this = this as GuaziComicList;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziComicList&&(identical(other.total, _this.total) || other.total == _this.total)&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.pageSize, _this.pageSize) || other.pageSize == _this.pageSize)&&const DeepCollectionEquality().equals(other.list, _this.list));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,total,page,pageSize,const DeepCollectionEquality().hash(list));
+int get hashCode {
+  final _this = this as GuaziComicList;
+  return Object.hash(runtimeType,_this.total,_this.page,_this.pageSize,const DeepCollectionEquality().hash(_this.list));
+}
 
 @override
 String toString() {
-  return 'GuaziComicList(total: $total, page: $page, pageSize: $pageSize, list: $list)';
+  final _this = this as GuaziComicList;
+  return 'GuaziComicList(total: ${_this.total}, page: ${_this.page}, pageSize: ${_this.pageSize}, list: ${_this.list})';
 }
 
 
@@ -1331,16 +1364,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziComicList&&(identical(other.total, total) || other.total == total)&&(identical(other.page, page) || other.page == page)&&(identical(other.pageSize, pageSize) || other.pageSize == pageSize)&&const DeepCollectionEquality().equals(other._list, _list));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziComicList&&(identical(other.total, total) || other.total == total)&&(identical(other.page, page) || other.page == page)&&(identical(other.pageSize, pageSize) || other.pageSize == pageSize)&&const DeepCollectionEquality().equals(other.list, _list));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,total,page,pageSize,const DeepCollectionEquality().hash(_list));
+int get hashCode {
+    return Object.hash(runtimeType,total,page,pageSize,const DeepCollectionEquality().hash(_list));
+}
 
 @override
 String toString() {
-  return 'GuaziComicList(total: $total, page: $page, pageSize: $pageSize, list: $list)';
+    return 'GuaziComicList(total: $total, page: $page, pageSize: $pageSize, list: $list)';
 }
 
 
@@ -1398,16 +1433,21 @@ $GuaziComicItemCopyWith<GuaziComicItem> get copyWith => _$GuaziComicItemCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziComicItem&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.name, name) || other.name == name)&&(identical(other.author, author) || other.author == author)&&(identical(other.pic, pic) || other.pic == pic)&&(identical(other.picThumb, picThumb) || other.picThumb == picThumb)&&(identical(other.serialize, serialize) || other.serialize == serialize)&&(identical(other.content, content) || other.content == content)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName));
+  final _this = this as GuaziComicItem;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuaziComicItem&&const DeepCollectionEquality().equals(other.id, _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.pic, _this.pic) || other.pic == _this.pic)&&(identical(other.picThumb, _this.picThumb) || other.picThumb == _this.picThumb)&&(identical(other.serialize, _this.serialize) || other.serialize == _this.serialize)&&(identical(other.content, _this.content) || other.content == _this.content)&&(identical(other.categoryName, _this.categoryName) || other.categoryName == _this.categoryName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(id),name,author,pic,picThumb,serialize,content,categoryName);
+int get hashCode {
+  final _this = this as GuaziComicItem;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.id),_this.name,_this.author,_this.pic,_this.picThumb,_this.serialize,_this.content,_this.categoryName);
+}
 
 @override
 String toString() {
-  return 'GuaziComicItem(id: $id, name: $name, author: $author, pic: $pic, picThumb: $picThumb, serialize: $serialize, content: $content, categoryName: $categoryName)';
+  final _this = this as GuaziComicItem;
+  return 'GuaziComicItem(id: ${_this.id}, name: ${_this.name}, author: ${_this.author}, pic: ${_this.pic}, picThumb: ${_this.picThumb}, serialize: ${_this.serialize}, content: ${_this.content}, categoryName: ${_this.categoryName})';
 }
 
 
@@ -1611,16 +1651,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziComicItem&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.name, name) || other.name == name)&&(identical(other.author, author) || other.author == author)&&(identical(other.pic, pic) || other.pic == pic)&&(identical(other.picThumb, picThumb) || other.picThumb == picThumb)&&(identical(other.serialize, serialize) || other.serialize == serialize)&&(identical(other.content, content) || other.content == content)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuaziComicItem&&const DeepCollectionEquality().equals(other.id, id)&&(identical(other.name, name) || other.name == name)&&(identical(other.author, author) || other.author == author)&&(identical(other.pic, pic) || other.pic == pic)&&(identical(other.picThumb, picThumb) || other.picThumb == picThumb)&&(identical(other.serialize, serialize) || other.serialize == serialize)&&(identical(other.content, content) || other.content == content)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(id),name,author,pic,picThumb,serialize,content,categoryName);
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(id),name,author,pic,picThumb,serialize,content,categoryName);
+}
 
 @override
 String toString() {
-  return 'GuaziComicItem(id: $id, name: $name, author: $author, pic: $pic, picThumb: $picThumb, serialize: $serialize, content: $content, categoryName: $categoryName)';
+    return 'GuaziComicItem(id: $id, name: $name, author: $author, pic: $pic, picThumb: $picThumb, serialize: $serialize, content: $content, categoryName: $categoryName)';
 }
 
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mekuru/core/widgets/immersive_scaffold.dart';
 import 'package:mekuru/core/widgets/premium_config_header.dart';

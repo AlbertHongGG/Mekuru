@@ -29,16 +29,21 @@ $BackupArchiveCopyWith<BackupArchive> get copyWith => _$BackupArchiveCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BackupArchive&&(identical(other.version, version) || other.version == version)&&(identical(other.exportedAt, exportedAt) || other.exportedAt == exportedAt)&&const DeepCollectionEquality().equals(other.metadataList, metadataList)&&const DeepCollectionEquality().equals(other.favoritesMap, favoritesMap)&&const DeepCollectionEquality().equals(other.historyMap, historyMap));
+  final _this = this as BackupArchive;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BackupArchive&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.exportedAt, _this.exportedAt) || other.exportedAt == _this.exportedAt)&&const DeepCollectionEquality().equals(other.metadataList, _this.metadataList)&&const DeepCollectionEquality().equals(other.favoritesMap, _this.favoritesMap)&&const DeepCollectionEquality().equals(other.historyMap, _this.historyMap));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,version,exportedAt,const DeepCollectionEquality().hash(metadataList),const DeepCollectionEquality().hash(favoritesMap),const DeepCollectionEquality().hash(historyMap));
+int get hashCode {
+  final _this = this as BackupArchive;
+  return Object.hash(runtimeType,_this.version,_this.exportedAt,const DeepCollectionEquality().hash(_this.metadataList),const DeepCollectionEquality().hash(_this.favoritesMap),const DeepCollectionEquality().hash(_this.historyMap));
+}
 
 @override
 String toString() {
-  return 'BackupArchive(version: $version, exportedAt: $exportedAt, metadataList: $metadataList, favoritesMap: $favoritesMap, historyMap: $historyMap)';
+  final _this = this as BackupArchive;
+  return 'BackupArchive(version: ${_this.version}, exportedAt: ${_this.exportedAt}, metadataList: ${_this.metadataList}, favoritesMap: ${_this.favoritesMap}, historyMap: ${_this.historyMap})';
 }
 
 
@@ -254,16 +259,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BackupArchive&&(identical(other.version, version) || other.version == version)&&(identical(other.exportedAt, exportedAt) || other.exportedAt == exportedAt)&&const DeepCollectionEquality().equals(other._metadataList, _metadataList)&&const DeepCollectionEquality().equals(other._favoritesMap, _favoritesMap)&&const DeepCollectionEquality().equals(other._historyMap, _historyMap));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BackupArchive&&(identical(other.version, version) || other.version == version)&&(identical(other.exportedAt, exportedAt) || other.exportedAt == exportedAt)&&const DeepCollectionEquality().equals(other.metadataList, _metadataList)&&const DeepCollectionEquality().equals(other.favoritesMap, _favoritesMap)&&const DeepCollectionEquality().equals(other.historyMap, _historyMap));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,version,exportedAt,const DeepCollectionEquality().hash(_metadataList),const DeepCollectionEquality().hash(_favoritesMap),const DeepCollectionEquality().hash(_historyMap));
+int get hashCode {
+    return Object.hash(runtimeType,version,exportedAt,const DeepCollectionEquality().hash(_metadataList),const DeepCollectionEquality().hash(_favoritesMap),const DeepCollectionEquality().hash(_historyMap));
+}
 
 @override
 String toString() {
-  return 'BackupArchive(version: $version, exportedAt: $exportedAt, metadataList: $metadataList, favoritesMap: $favoritesMap, historyMap: $historyMap)';
+    return 'BackupArchive(version: $version, exportedAt: $exportedAt, metadataList: $metadataList, favoritesMap: $favoritesMap, historyMap: $historyMap)';
 }
 
 

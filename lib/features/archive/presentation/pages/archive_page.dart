@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/widgets/app_confirm_bottom_sheet.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
@@ -70,7 +70,7 @@ class ArchivePage extends ConsumerWidget {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       itemCount: state.tasks.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 16),
+      separatorBuilder: (_, _) => const SizedBox(height: 16),
       itemBuilder: (context, index) {
         final task = state.tasks[index];
         final title = task.comicTitle.isNotEmpty ? task.comicTitle : task.comicId;

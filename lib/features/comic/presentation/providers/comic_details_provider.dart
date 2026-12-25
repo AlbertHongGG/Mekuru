@@ -52,10 +52,14 @@ class ComicDetailsState {
   }
 }
 
-class ComicDetailsNotifier extends AutoDisposeFamilyNotifier<ComicDetailsState, ({String providerId, String comicId})> {
+class ComicDetailsNotifier extends Notifier<ComicDetailsState> {
+  final ({String providerId, String comicId}) arg;
+
+  ComicDetailsNotifier(this.arg);
+
   @override
-  ComicDetailsState build(({String providerId, String comicId}) arg) {
-    Future.microtask(() => loadDetails());
+  ComicDetailsState build() {
+    Future.microtask(loadDetails);
     return ComicDetailsState();
   }
 
@@ -120,12 +124,14 @@ class ComicDetailsNotifier extends AutoDisposeFamilyNotifier<ComicDetailsState, 
 
       // Update metadata with canonical chapter list information
       await interactionRepo.updateMetadata(arg.providerId, comic, chapters: chapters);
+      if (!ref.mounted) return;
 
       // Start watching the interaction stream
       final sub = interactionRepo.watchInteraction(
         providerId: arg.providerId, 
         comicId: arg.comicId
       ).listen((record) {
+        if (!ref.mounted) return;
         state = state.copyWith(interaction: record);
       });
       ref.onDispose(() => sub.cancel());
@@ -136,6 +142,7 @@ class ComicDetailsNotifier extends AutoDisposeFamilyNotifier<ComicDetailsState, 
         chapters: chapters,
       );
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(isLoading: false, error: e.toString());
       ref.read(notificationProvider.notifier).showError('載入漫畫詳情失敗: $e');
     }
@@ -182,6 +189,9 @@ class ComicDetailsNotifier extends AutoDisposeFamilyNotifier<ComicDetailsState, 
 
 }
 
-final comicDetailsProvider = NotifierProvider.autoDispose.family<ComicDetailsNotifier, ComicDetailsState, ({String providerId, String comicId})>(() {
-  return ComicDetailsNotifier();
-});
+final comicDetailsProvider = NotifierProvider.autoDispose.family<
+    ComicDetailsNotifier,
+    ComicDetailsState,
+    ({String providerId, String comicId})>(
+  ComicDetailsNotifier.new,
+);

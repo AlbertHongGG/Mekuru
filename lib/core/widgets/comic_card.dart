@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/widgets/comic_image.dart';
 import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 

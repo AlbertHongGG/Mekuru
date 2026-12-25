@@ -29,16 +29,21 @@ $FavoriteEntityCopyWith<FavoriteEntity> get copyWith => _$FavoriteEntityCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FavoriteEntity&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.favoriteAt, favoriteAt) || other.favoriteAt == favoriteAt));
+  final _this = this as FavoriteEntity;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FavoriteEntity&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.favoriteAt, _this.favoriteAt) || other.favoriteAt == _this.favoriteAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,favoriteAt);
+int get hashCode {
+  final _this = this as FavoriteEntity;
+  return Object.hash(runtimeType,_this.comicId,_this.favoriteAt);
+}
 
 @override
 String toString() {
-  return 'FavoriteEntity(comicId: $comicId, favoriteAt: $favoriteAt)';
+  final _this = this as FavoriteEntity;
+  return 'FavoriteEntity(comicId: ${_this.comicId}, favoriteAt: ${_this.favoriteAt})';
 }
 
 
@@ -230,16 +235,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FavoriteEntity&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.favoriteAt, favoriteAt) || other.favoriteAt == favoriteAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FavoriteEntity&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.favoriteAt, favoriteAt) || other.favoriteAt == favoriteAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,favoriteAt);
+int get hashCode {
+    return Object.hash(runtimeType,comicId,favoriteAt);
+}
 
 @override
 String toString() {
-  return 'FavoriteEntity(comicId: $comicId, favoriteAt: $favoriteAt)';
+    return 'FavoriteEntity(comicId: $comicId, favoriteAt: $favoriteAt)';
 }
 
 

@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/widgets/comic_card.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_footer.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_layout_spec.dart';

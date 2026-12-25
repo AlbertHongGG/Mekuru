@@ -29,16 +29,21 @@ $ComicDetailCopyWith<ComicDetail> get copyWith => _$ComicDetailCopyWithImpl<Comi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicDetail&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.author, author) || other.author == author)&&(identical(other.description, description) || other.description == description)&&const DeepCollectionEquality().equals(other.tags, tags)&&(identical(other.status, status) || other.status == status));
+  final _this = this as ComicDetail;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicDetail&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.description, _this.description) || other.description == _this.description)&&const DeepCollectionEquality().equals(other.tags, _this.tags)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,providerId,title,coverUrl,author,description,const DeepCollectionEquality().hash(tags),status);
+int get hashCode {
+  final _this = this as ComicDetail;
+  return Object.hash(runtimeType,_this.comicId,_this.providerId,_this.title,_this.coverUrl,_this.author,_this.description,const DeepCollectionEquality().hash(_this.tags),_this.status);
+}
 
 @override
 String toString() {
-  return 'ComicDetail(comicId: $comicId, providerId: $providerId, title: $title, coverUrl: $coverUrl, author: $author, description: $description, tags: $tags, status: $status)';
+  final _this = this as ComicDetail;
+  return 'ComicDetail(comicId: ${_this.comicId}, providerId: ${_this.providerId}, title: ${_this.title}, coverUrl: ${_this.coverUrl}, author: ${_this.author}, description: ${_this.description}, tags: ${_this.tags}, status: ${_this.status})';
 }
 
 
@@ -248,16 +253,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicDetail&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.author, author) || other.author == author)&&(identical(other.description, description) || other.description == description)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicDetail&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.author, author) || other.author == author)&&(identical(other.description, description) || other.description == description)&&const DeepCollectionEquality().equals(other.tags, _tags)&&(identical(other.status, status) || other.status == status));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,providerId,title,coverUrl,author,description,const DeepCollectionEquality().hash(_tags),status);
+int get hashCode {
+    return Object.hash(runtimeType,comicId,providerId,title,coverUrl,author,description,const DeepCollectionEquality().hash(_tags),status);
+}
 
 @override
 String toString() {
-  return 'ComicDetail(comicId: $comicId, providerId: $providerId, title: $title, coverUrl: $coverUrl, author: $author, description: $description, tags: $tags, status: $status)';
+    return 'ComicDetail(comicId: $comicId, providerId: $providerId, title: $title, coverUrl: $coverUrl, author: $author, description: $description, tags: $tags, status: $status)';
 }
 
 
@@ -319,16 +326,21 @@ $ComicExploreResultCopyWith<ComicExploreResult> get copyWith => _$ComicExploreRe
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicExploreResult&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&const DeepCollectionEquality().equals(other.tags, tags));
+  final _this = this as ComicExploreResult;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicExploreResult&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&const DeepCollectionEquality().equals(other.tags, _this.tags));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,providerId,title,coverUrl,const DeepCollectionEquality().hash(tags));
+int get hashCode {
+  final _this = this as ComicExploreResult;
+  return Object.hash(runtimeType,_this.comicId,_this.providerId,_this.title,_this.coverUrl,const DeepCollectionEquality().hash(_this.tags));
+}
 
 @override
 String toString() {
-  return 'ComicExploreResult(comicId: $comicId, providerId: $providerId, title: $title, coverUrl: $coverUrl, tags: $tags)';
+  final _this = this as ComicExploreResult;
+  return 'ComicExploreResult(comicId: ${_this.comicId}, providerId: ${_this.providerId}, title: ${_this.title}, coverUrl: ${_this.coverUrl}, tags: ${_this.tags})';
 }
 
 
@@ -532,16 +544,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicExploreResult&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&const DeepCollectionEquality().equals(other._tags, _tags));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicExploreResult&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&const DeepCollectionEquality().equals(other.tags, _tags));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,providerId,title,coverUrl,const DeepCollectionEquality().hash(_tags));
+int get hashCode {
+    return Object.hash(runtimeType,comicId,providerId,title,coverUrl,const DeepCollectionEquality().hash(_tags));
+}
 
 @override
 String toString() {
-  return 'ComicExploreResult(comicId: $comicId, providerId: $providerId, title: $title, coverUrl: $coverUrl, tags: $tags)';
+    return 'ComicExploreResult(comicId: $comicId, providerId: $providerId, title: $title, coverUrl: $coverUrl, tags: $tags)';
 }
 
 
@@ -600,16 +614,21 @@ $ComicSearchResultCopyWith<ComicSearchResult> get copyWith => _$ComicSearchResul
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicSearchResult&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&const DeepCollectionEquality().equals(other.tags, tags));
+  final _this = this as ComicSearchResult;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicSearchResult&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&const DeepCollectionEquality().equals(other.tags, _this.tags));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,providerId,title,coverUrl,const DeepCollectionEquality().hash(tags));
+int get hashCode {
+  final _this = this as ComicSearchResult;
+  return Object.hash(runtimeType,_this.comicId,_this.providerId,_this.title,_this.coverUrl,const DeepCollectionEquality().hash(_this.tags));
+}
 
 @override
 String toString() {
-  return 'ComicSearchResult(comicId: $comicId, providerId: $providerId, title: $title, coverUrl: $coverUrl, tags: $tags)';
+  final _this = this as ComicSearchResult;
+  return 'ComicSearchResult(comicId: ${_this.comicId}, providerId: ${_this.providerId}, title: ${_this.title}, coverUrl: ${_this.coverUrl}, tags: ${_this.tags})';
 }
 
 
@@ -813,16 +832,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicSearchResult&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&const DeepCollectionEquality().equals(other._tags, _tags));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComicSearchResult&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.title, title) || other.title == title)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&const DeepCollectionEquality().equals(other.tags, _tags));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,providerId,title,coverUrl,const DeepCollectionEquality().hash(_tags));
+int get hashCode {
+    return Object.hash(runtimeType,comicId,providerId,title,coverUrl,const DeepCollectionEquality().hash(_tags));
+}
 
 @override
 String toString() {
-  return 'ComicSearchResult(comicId: $comicId, providerId: $providerId, title: $title, coverUrl: $coverUrl, tags: $tags)';
+    return 'ComicSearchResult(comicId: $comicId, providerId: $providerId, title: $title, coverUrl: $coverUrl, tags: $tags)';
 }
 
 

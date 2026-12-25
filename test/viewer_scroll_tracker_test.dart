@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/viewer/domain/models/reading_position.dart';
 import 'package:mekuru/features/viewer/presentation/coordinators/viewer_scroll_tracker.dart';

@@ -29,16 +29,21 @@ $ChapterTaskCopyWith<ChapterTask> get copyWith => _$ChapterTaskCopyWithImpl<Chap
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChapterTask&&(identical(other.chapterId, chapterId) || other.chapterId == chapterId)&&(identical(other.title, title) || other.title == title)&&(identical(other.status, status) || other.status == status)&&(identical(other.totalPages, totalPages) || other.totalPages == totalPages)&&(identical(other.downloadedPages, downloadedPages) || other.downloadedPages == downloadedPages)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+  final _this = this as ChapterTask;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChapterTask&&(identical(other.chapterId, _this.chapterId) || other.chapterId == _this.chapterId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.totalPages, _this.totalPages) || other.totalPages == _this.totalPages)&&(identical(other.downloadedPages, _this.downloadedPages) || other.downloadedPages == _this.downloadedPages)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,chapterId,title,status,totalPages,downloadedPages,errorMessage,archivedAt);
+int get hashCode {
+  final _this = this as ChapterTask;
+  return Object.hash(runtimeType,_this.chapterId,_this.title,_this.status,_this.totalPages,_this.downloadedPages,_this.errorMessage,_this.archivedAt);
+}
 
 @override
 String toString() {
-  return 'ChapterTask(chapterId: $chapterId, title: $title, status: $status, totalPages: $totalPages, downloadedPages: $downloadedPages, errorMessage: $errorMessage, archivedAt: $archivedAt)';
+  final _this = this as ChapterTask;
+  return 'ChapterTask(chapterId: ${_this.chapterId}, title: ${_this.title}, status: ${_this.status}, totalPages: ${_this.totalPages}, downloadedPages: ${_this.downloadedPages}, errorMessage: ${_this.errorMessage}, archivedAt: ${_this.archivedAt})';
 }
 
 
@@ -240,16 +245,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChapterTask&&(identical(other.chapterId, chapterId) || other.chapterId == chapterId)&&(identical(other.title, title) || other.title == title)&&(identical(other.status, status) || other.status == status)&&(identical(other.totalPages, totalPages) || other.totalPages == totalPages)&&(identical(other.downloadedPages, downloadedPages) || other.downloadedPages == downloadedPages)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChapterTask&&(identical(other.chapterId, chapterId) || other.chapterId == chapterId)&&(identical(other.title, title) || other.title == title)&&(identical(other.status, status) || other.status == status)&&(identical(other.totalPages, totalPages) || other.totalPages == totalPages)&&(identical(other.downloadedPages, downloadedPages) || other.downloadedPages == downloadedPages)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,chapterId,title,status,totalPages,downloadedPages,errorMessage,archivedAt);
+int get hashCode {
+    return Object.hash(runtimeType,chapterId,title,status,totalPages,downloadedPages,errorMessage,archivedAt);
+}
 
 @override
 String toString() {
-  return 'ChapterTask(chapterId: $chapterId, title: $title, status: $status, totalPages: $totalPages, downloadedPages: $downloadedPages, errorMessage: $errorMessage, archivedAt: $archivedAt)';
+    return 'ChapterTask(chapterId: $chapterId, title: $title, status: $status, totalPages: $totalPages, downloadedPages: $downloadedPages, errorMessage: $errorMessage, archivedAt: $archivedAt)';
 }
 
 
@@ -310,16 +317,21 @@ $ArchiveTaskCopyWith<ArchiveTask> get copyWith => _$ArchiveTaskCopyWithImpl<Arch
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ArchiveTask&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.comicTitle, comicTitle) || other.comicTitle == comicTitle)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.chapters, chapters)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  final _this = this as ArchiveTask;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ArchiveTask&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.comicTitle, _this.comicTitle) || other.comicTitle == _this.comicTitle)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.chapters, _this.chapters)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,providerId,comicId,comicTitle,coverUrl,status,const DeepCollectionEquality().hash(chapters),errorMessage,createdAt,updatedAt);
+int get hashCode {
+  final _this = this as ArchiveTask;
+  return Object.hash(runtimeType,_this.providerId,_this.comicId,_this.comicTitle,_this.coverUrl,_this.status,const DeepCollectionEquality().hash(_this.chapters),_this.errorMessage,_this.createdAt,_this.updatedAt);
+}
 
 @override
 String toString() {
-  return 'ArchiveTask(providerId: $providerId, comicId: $comicId, comicTitle: $comicTitle, coverUrl: $coverUrl, status: $status, chapters: $chapters, errorMessage: $errorMessage, createdAt: $createdAt, updatedAt: $updatedAt)';
+  final _this = this as ArchiveTask;
+  return 'ArchiveTask(providerId: ${_this.providerId}, comicId: ${_this.comicId}, comicTitle: ${_this.comicTitle}, coverUrl: ${_this.coverUrl}, status: ${_this.status}, chapters: ${_this.chapters}, errorMessage: ${_this.errorMessage}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -531,16 +543,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ArchiveTask&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.comicTitle, comicTitle) || other.comicTitle == comicTitle)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._chapters, _chapters)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ArchiveTask&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.comicTitle, comicTitle) || other.comicTitle == comicTitle)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.chapters, _chapters)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,providerId,comicId,comicTitle,coverUrl,status,const DeepCollectionEquality().hash(_chapters),errorMessage,createdAt,updatedAt);
+int get hashCode {
+    return Object.hash(runtimeType,providerId,comicId,comicTitle,coverUrl,status,const DeepCollectionEquality().hash(_chapters),errorMessage,createdAt,updatedAt);
+}
 
 @override
 String toString() {
-  return 'ArchiveTask(providerId: $providerId, comicId: $comicId, comicTitle: $comicTitle, coverUrl: $coverUrl, status: $status, chapters: $chapters, errorMessage: $errorMessage, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'ArchiveTask(providerId: $providerId, comicId: $comicId, comicTitle: $comicTitle, coverUrl: $coverUrl, status: $status, chapters: $chapters, errorMessage: $errorMessage, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 

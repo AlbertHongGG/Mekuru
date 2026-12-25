@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/widgets/app_action_button.dart';
 
 class ViewerBottomBar extends StatelessWidget {

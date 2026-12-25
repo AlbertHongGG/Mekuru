@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/logger/domain/models/api_log_entry.dart';
 
 /// API 互動日誌卡片（1:1 對齊 EquityTracker `ApiLogCard` 規範）。

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 
 /// 全 App 唯一共用的懸浮可編輯搜尋輸入框（單一標準規格）。

@@ -29,16 +29,21 @@ $HistoryEntityCopyWith<HistoryEntity> get copyWith => _$HistoryEntityCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HistoryEntity&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.lastReadChapterId, lastReadChapterId) || other.lastReadChapterId == lastReadChapterId)&&(identical(other.lastReadChapterTitle, lastReadChapterTitle) || other.lastReadChapterTitle == lastReadChapterTitle)&&(identical(other.lastReadPosition, lastReadPosition) || other.lastReadPosition == lastReadPosition)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&const DeepCollectionEquality().equals(other.readChapterIds, readChapterIds)&&(identical(other.lastReadChapterIndex, lastReadChapterIndex) || other.lastReadChapterIndex == lastReadChapterIndex));
+  final _this = this as HistoryEntity;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HistoryEntity&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.lastReadChapterId, _this.lastReadChapterId) || other.lastReadChapterId == _this.lastReadChapterId)&&(identical(other.lastReadChapterTitle, _this.lastReadChapterTitle) || other.lastReadChapterTitle == _this.lastReadChapterTitle)&&(identical(other.lastReadPosition, _this.lastReadPosition) || other.lastReadPosition == _this.lastReadPosition)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&const DeepCollectionEquality().equals(other.readChapterIds, _this.readChapterIds)&&(identical(other.lastReadChapterIndex, _this.lastReadChapterIndex) || other.lastReadChapterIndex == _this.lastReadChapterIndex));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,lastReadChapterId,lastReadChapterTitle,lastReadPosition,updatedAt,const DeepCollectionEquality().hash(readChapterIds),lastReadChapterIndex);
+int get hashCode {
+  final _this = this as HistoryEntity;
+  return Object.hash(runtimeType,_this.comicId,_this.lastReadChapterId,_this.lastReadChapterTitle,_this.lastReadPosition,_this.updatedAt,const DeepCollectionEquality().hash(_this.readChapterIds),_this.lastReadChapterIndex);
+}
 
 @override
 String toString() {
-  return 'HistoryEntity(comicId: $comicId, lastReadChapterId: $lastReadChapterId, lastReadChapterTitle: $lastReadChapterTitle, lastReadPosition: $lastReadPosition, updatedAt: $updatedAt, readChapterIds: $readChapterIds, lastReadChapterIndex: $lastReadChapterIndex)';
+  final _this = this as HistoryEntity;
+  return 'HistoryEntity(comicId: ${_this.comicId}, lastReadChapterId: ${_this.lastReadChapterId}, lastReadChapterTitle: ${_this.lastReadChapterTitle}, lastReadPosition: ${_this.lastReadPosition}, updatedAt: ${_this.updatedAt}, readChapterIds: ${_this.readChapterIds}, lastReadChapterIndex: ${_this.lastReadChapterIndex})';
 }
 
 
@@ -255,16 +260,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HistoryEntity&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.lastReadChapterId, lastReadChapterId) || other.lastReadChapterId == lastReadChapterId)&&(identical(other.lastReadChapterTitle, lastReadChapterTitle) || other.lastReadChapterTitle == lastReadChapterTitle)&&(identical(other.lastReadPosition, lastReadPosition) || other.lastReadPosition == lastReadPosition)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&const DeepCollectionEquality().equals(other._readChapterIds, _readChapterIds)&&(identical(other.lastReadChapterIndex, lastReadChapterIndex) || other.lastReadChapterIndex == lastReadChapterIndex));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HistoryEntity&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.lastReadChapterId, lastReadChapterId) || other.lastReadChapterId == lastReadChapterId)&&(identical(other.lastReadChapterTitle, lastReadChapterTitle) || other.lastReadChapterTitle == lastReadChapterTitle)&&(identical(other.lastReadPosition, lastReadPosition) || other.lastReadPosition == lastReadPosition)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&const DeepCollectionEquality().equals(other.readChapterIds, _readChapterIds)&&(identical(other.lastReadChapterIndex, lastReadChapterIndex) || other.lastReadChapterIndex == lastReadChapterIndex));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,comicId,lastReadChapterId,lastReadChapterTitle,lastReadPosition,updatedAt,const DeepCollectionEquality().hash(_readChapterIds),lastReadChapterIndex);
+int get hashCode {
+    return Object.hash(runtimeType,comicId,lastReadChapterId,lastReadChapterTitle,lastReadPosition,updatedAt,const DeepCollectionEquality().hash(_readChapterIds),lastReadChapterIndex);
+}
 
 @override
 String toString() {
-  return 'HistoryEntity(comicId: $comicId, lastReadChapterId: $lastReadChapterId, lastReadChapterTitle: $lastReadChapterTitle, lastReadPosition: $lastReadPosition, updatedAt: $updatedAt, readChapterIds: $readChapterIds, lastReadChapterIndex: $lastReadChapterIndex)';
+    return 'HistoryEntity(comicId: $comicId, lastReadChapterId: $lastReadChapterId, lastReadChapterTitle: $lastReadChapterTitle, lastReadPosition: $lastReadPosition, updatedAt: $updatedAt, readChapterIds: $readChapterIds, lastReadChapterIndex: $lastReadChapterIndex)';
 }
 
 

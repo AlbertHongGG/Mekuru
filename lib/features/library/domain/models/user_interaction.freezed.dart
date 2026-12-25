@@ -29,16 +29,21 @@ $UserFavoriteCopyWith<UserFavorite> get copyWith => _$UserFavoriteCopyWithImpl<U
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserFavorite&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.comic, comic) || other.comic == comic)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt)&&(identical(other.lastReadAt, lastReadAt) || other.lastReadAt == lastReadAt)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived));
+  final _this = this as UserFavorite;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserFavorite&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.comic, _this.comic) || other.comic == _this.comic)&&(identical(other.addedAt, _this.addedAt) || other.addedAt == _this.addedAt)&&(identical(other.lastReadAt, _this.lastReadAt) || other.lastReadAt == _this.lastReadAt)&&(identical(other.isArchived, _this.isArchived) || other.isArchived == _this.isArchived));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,providerId,comicId,comic,addedAt,lastReadAt,isArchived);
+int get hashCode {
+  final _this = this as UserFavorite;
+  return Object.hash(runtimeType,_this.providerId,_this.comicId,_this.comic,_this.addedAt,_this.lastReadAt,_this.isArchived);
+}
 
 @override
 String toString() {
-  return 'UserFavorite(providerId: $providerId, comicId: $comicId, comic: $comic, addedAt: $addedAt, lastReadAt: $lastReadAt, isArchived: $isArchived)';
+  final _this = this as UserFavorite;
+  return 'UserFavorite(providerId: ${_this.providerId}, comicId: ${_this.comicId}, comic: ${_this.comic}, addedAt: ${_this.addedAt}, lastReadAt: ${_this.lastReadAt}, isArchived: ${_this.isArchived})';
 }
 
 
@@ -250,16 +255,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserFavorite&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.comic, comic) || other.comic == comic)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt)&&(identical(other.lastReadAt, lastReadAt) || other.lastReadAt == lastReadAt)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserFavorite&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.comic, comic) || other.comic == comic)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt)&&(identical(other.lastReadAt, lastReadAt) || other.lastReadAt == lastReadAt)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,providerId,comicId,comic,addedAt,lastReadAt,isArchived);
+int get hashCode {
+    return Object.hash(runtimeType,providerId,comicId,comic,addedAt,lastReadAt,isArchived);
+}
 
 @override
 String toString() {
-  return 'UserFavorite(providerId: $providerId, comicId: $comicId, comic: $comic, addedAt: $addedAt, lastReadAt: $lastReadAt, isArchived: $isArchived)';
+    return 'UserFavorite(providerId: $providerId, comicId: $comicId, comic: $comic, addedAt: $addedAt, lastReadAt: $lastReadAt, isArchived: $isArchived)';
 }
 
 
@@ -331,16 +338,21 @@ $UserInteractionCopyWith<UserInteraction> get copyWith => _$UserInteractionCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserInteraction&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.lastReadChapter, lastReadChapter) || other.lastReadChapter == lastReadChapter)&&(identical(other.lastReadPage, lastReadPage) || other.lastReadPage == lastReadPage)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  final _this = this as UserInteraction;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserInteraction&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.comicId, _this.comicId) || other.comicId == _this.comicId)&&(identical(other.isFavorite, _this.isFavorite) || other.isFavorite == _this.isFavorite)&&(identical(other.lastReadChapter, _this.lastReadChapter) || other.lastReadChapter == _this.lastReadChapter)&&(identical(other.lastReadPage, _this.lastReadPage) || other.lastReadPage == _this.lastReadPage)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,providerId,comicId,isFavorite,lastReadChapter,lastReadPage,updatedAt);
+int get hashCode {
+  final _this = this as UserInteraction;
+  return Object.hash(runtimeType,_this.providerId,_this.comicId,_this.isFavorite,_this.lastReadChapter,_this.lastReadPage,_this.updatedAt);
+}
 
 @override
 String toString() {
-  return 'UserInteraction(providerId: $providerId, comicId: $comicId, isFavorite: $isFavorite, lastReadChapter: $lastReadChapter, lastReadPage: $lastReadPage, updatedAt: $updatedAt)';
+  final _this = this as UserInteraction;
+  return 'UserInteraction(providerId: ${_this.providerId}, comicId: ${_this.comicId}, isFavorite: ${_this.isFavorite}, lastReadChapter: ${_this.lastReadChapter}, lastReadPage: ${_this.lastReadPage}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -540,16 +552,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserInteraction&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.lastReadChapter, lastReadChapter) || other.lastReadChapter == lastReadChapter)&&(identical(other.lastReadPage, lastReadPage) || other.lastReadPage == lastReadPage)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserInteraction&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.comicId, comicId) || other.comicId == comicId)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.lastReadChapter, lastReadChapter) || other.lastReadChapter == lastReadChapter)&&(identical(other.lastReadPage, lastReadPage) || other.lastReadPage == lastReadPage)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,providerId,comicId,isFavorite,lastReadChapter,lastReadPage,updatedAt);
+int get hashCode {
+    return Object.hash(runtimeType,providerId,comicId,isFavorite,lastReadChapter,lastReadPage,updatedAt);
+}
 
 @override
 String toString() {
-  return 'UserInteraction(providerId: $providerId, comicId: $comicId, isFavorite: $isFavorite, lastReadChapter: $lastReadChapter, lastReadPage: $lastReadPage, updatedAt: $updatedAt)';
+    return 'UserInteraction(providerId: $providerId, comicId: $comicId, isFavorite: $isFavorite, lastReadChapter: $lastReadChapter, lastReadPage: $lastReadPage, updatedAt: $updatedAt)';
 }
 
 

@@ -29,16 +29,21 @@ $LocalChapterEntityCopyWith<LocalChapterEntity> get copyWith => _$LocalChapterEn
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LocalChapterEntity&&(identical(other.chapterId, chapterId) || other.chapterId == chapterId)&&(identical(other.title, title) || other.title == title)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+  final _this = this as LocalChapterEntity;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LocalChapterEntity&&(identical(other.chapterId, _this.chapterId) || other.chapterId == _this.chapterId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.archivedAt, _this.archivedAt) || other.archivedAt == _this.archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,chapterId,title,archivedAt);
+int get hashCode {
+  final _this = this as LocalChapterEntity;
+  return Object.hash(runtimeType,_this.chapterId,_this.title,_this.archivedAt);
+}
 
 @override
 String toString() {
-  return 'LocalChapterEntity(chapterId: $chapterId, title: $title, archivedAt: $archivedAt)';
+  final _this = this as LocalChapterEntity;
+  return 'LocalChapterEntity(chapterId: ${_this.chapterId}, title: ${_this.title}, archivedAt: ${_this.archivedAt})';
 }
 
 
@@ -232,16 +237,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LocalChapterEntity&&(identical(other.chapterId, chapterId) || other.chapterId == chapterId)&&(identical(other.title, title) || other.title == title)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LocalChapterEntity&&(identical(other.chapterId, chapterId) || other.chapterId == chapterId)&&(identical(other.title, title) || other.title == title)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,chapterId,title,archivedAt);
+int get hashCode {
+    return Object.hash(runtimeType,chapterId,title,archivedAt);
+}
 
 @override
 String toString() {
-  return 'LocalChapterEntity(chapterId: $chapterId, title: $title, archivedAt: $archivedAt)';
+    return 'LocalChapterEntity(chapterId: $chapterId, title: $title, archivedAt: $archivedAt)';
 }
 
 

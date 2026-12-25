@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// API 日誌來源分類（對應 Mekuru 各漫畫來源）。
 enum ApiLogCategory {

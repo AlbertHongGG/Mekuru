@@ -126,7 +126,7 @@ final apiLoggerProvider = Provider<IApiLogger>((ref) {
 
 final filteredApiLogsProvider =
     Provider.family<List<ApiLogEntry>, ApiLogCategory?>((ref, category) {
-  final logs = ref.watch(apiLogManagerProvider).valueOrNull ?? const [];
+  final logs = ref.watch(apiLogManagerProvider).value ?? const [];
   if (category == null) return logs;
   return logs.where((entry) => entry.category == category).toList();
 });

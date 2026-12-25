@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:mekuru/core/network/interceptors/api_log_interceptor.dart';
 import 'package:mekuru/features/logger/domain/services/i_api_logger.dart';
 import 'package:mekuru/features/logger/presentation/providers/api_log_manager.dart';

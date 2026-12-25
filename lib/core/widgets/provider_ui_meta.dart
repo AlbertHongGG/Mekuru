@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 集中管理各漫畫來源在 Presentation 層的圖示對應。
 ///

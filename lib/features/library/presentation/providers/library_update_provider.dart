@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/library/data/repositories/user_interaction_repository.dart';
@@ -56,30 +57,28 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
         
         try {
           final provider = providerRegistry.getProvider(record.providerId);
-          if (provider != null) {
-            final meta = await interactionRepo.getMetadata(record.providerId, record.comicId);
-            if (meta != null) {
-              final result = await provider.getChapterList(record.comicId);
-              if (result.isSuccess) {
-                final chapters = result.getOrThrow();
-                if (chapters.isNotEmpty) {
-                  await interactionRepo.updateChaptersOnly(
-                    record.providerId,
-                    record.comicId,
-                    chapters,
-                  );
-                }
-              } else {
-                String errorMsg = 'Unknown error';
-                result.fold((_) {}, (f) => errorMsg = f.message);
-                print('Library update failed for ${record.comicId}: $errorMsg');
+          final meta = await interactionRepo.getMetadata(record.providerId, record.comicId);
+          if (meta != null) {
+            final result = await provider.getChapterList(record.comicId);
+            if (result.isSuccess) {
+              final chapters = result.getOrThrow();
+              if (chapters.isNotEmpty) {
+                await interactionRepo.updateChaptersOnly(
+                  record.providerId,
+                  record.comicId,
+                  chapters,
+                );
               }
+            } else {
+              String errorMsg = 'Unknown error';
+              result.fold((_) {}, (f) => errorMsg = f.message);
+              debugPrint('Library update failed for ${record.comicId}: $errorMsg');
             }
           }
         } catch (e) {
-          print('Exception during library update for ${record.comicId}: $e');
+          debugPrint('Exception during library update for ${record.comicId}: $e');
         }
-        
+        if (!ref.mounted) return;
         state = state.copyWith(completedTasks: state.completedTasks + 1);
       }
     }
@@ -90,7 +89,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
     }
 
     await Future.wait(workers);
-    
+    if (!ref.mounted) return;
     state = state.copyWith(isUpdating: false, completedTasks: 0, totalTasks: 0);
   }
 }

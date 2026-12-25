@@ -133,7 +133,7 @@ class UserInteractionRepository {
             final d = dateParts[2].padLeft(2, '0');
             String cleanDate = '$y-$m-$d';
             if (spaceParts.length > 1) {
-              cleanDate += ' ' + spaceParts[1];
+              cleanDate = '$cleanDate ${spaceParts[1]}';
             }
             dateStr = cleanDate;
           }

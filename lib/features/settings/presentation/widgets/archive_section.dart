@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
@@ -26,12 +26,13 @@ class ArchiveSection extends ConsumerWidget {
             final String? selectedDirectory = await FilePicker.getDirectoryPath(
               dialogTitle: '選擇匯出資料夾',
             );
-            if (selectedDirectory == null) return;
+            if (selectedDirectory == null || !context.mounted) return;
             
             await runWithBackupDialog(context, ref, () async {
               final service = ref.read(archiveBackupServiceProvider);
               await service.exportFullArchive(selectedDirectory);
             });
+            if (!context.mounted) return;
             
             final state = ref.read(backupTaskProvider);
             if (state.error != null) {
@@ -52,10 +53,11 @@ class ArchiveSection extends ConsumerWidget {
               allowedExtensions: ['mekuru_archive'],
             );
 
-            if (result != null && result.path != null) {
+            if (result != null && result.path != null && context.mounted) {
               await runWithBackupDialog(context, ref, () async {
                 await ref.read(archiveBackupServiceProvider).importFullArchive(result.path!);
               });
+              if (!context.mounted) return;
               
               final state = ref.read(backupTaskProvider);
               if (state.error != null) {
@@ -77,10 +79,11 @@ class ArchiveSection extends ConsumerWidget {
               allowedExtensions: ['mekuru_comic'],
             );
 
-            if (result != null && result.path != null) {
+            if (result != null && result.path != null && context.mounted) {
               await runWithBackupDialog(context, ref, () async {
                 await ref.read(archiveBackupServiceProvider).importSingleComic(result.path!);
               });
+              if (!context.mounted) return;
               
               final state = ref.read(backupTaskProvider);
               if (state.error != null) {

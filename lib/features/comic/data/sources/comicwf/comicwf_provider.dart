@@ -19,7 +19,11 @@ class ComicWFProvider extends BaseComicProvider {
   late final Dio _imageDio;
 
   ComicWFProvider(ApiClient apiClient) {
-    _apiDio = apiClient.createProviderDio('https://api.comicwifi.com', providerId: _id);
+    _apiDio = apiClient.createProviderDio(
+      'https://api.comicwifi.com',
+      providerId: _id,
+      interceptorBuilder: (_) => [ComicWFAuthInterceptor()],
+    );
     _apiDio.options.headers.addAll({
           "accept": "application/json",
           "accept-charset": "UTF-8",
@@ -52,8 +56,6 @@ class ComicWFProvider extends BaseComicProvider {
           "languagecode": "",
           "accept-encoding": "gzip",
         });
-    _apiDio.interceptors.add(ComicWFAuthInterceptor());
-    
     _apiClient = ComicWFApiClient(_apiDio);
 
     _imageDio = apiClient.createImageDio();

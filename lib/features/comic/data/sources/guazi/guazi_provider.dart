@@ -19,8 +19,11 @@ class GuaziProvider extends BaseComicProvider {
   late final Dio _imageDio;
 
   GuaziProvider(ApiClient apiClient) {
-    _apiDio = apiClient.createProviderDio(GuaziInterceptor.baseUrl, providerId: _id);
-    _apiDio.interceptors.add(GuaziInterceptor(_apiDio));
+    _apiDio = apiClient.createProviderDio(
+      GuaziInterceptor.baseUrl,
+      providerId: _id,
+      interceptorBuilder: (dio) => [GuaziInterceptor(dio)],
+    );
 
     _apiClient = GuaziApiClient(_apiDio);
 

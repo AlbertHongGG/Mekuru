@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
+import 'package:mekuru/core/network/json_response_parser.dart';
+import 'package:mekuru/features/comic/data/sources/base_comic_provider.dart';
 import 'copymg_signer.dart';
 
 class CopyMGAuthInterceptor extends Interceptor {
@@ -44,5 +46,40 @@ class CopyMGAuthInterceptor extends Interceptor {
     }
 
     super.onRequest(options, handler);
+  }
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    try {
+      final map = JsonResponseParser.ensureJsonMap(
+        response.data,
+        sourceName: 'CopyMG',
+      );
+      response.data = map;
+      if (map['code'] != 200) {
+        final msg = map['message']?.toString() ?? 'CopyMG 伺服器回傳錯誤';
+        handler.reject(
+          DioException(
+            requestOptions: response.requestOptions,
+            response: response,
+            error: ServerException(msg),
+            type: DioExceptionType.badResponse,
+          ),
+          true,
+        );
+        return;
+      }
+      super.onResponse(response, handler);
+    } on ServerException catch (e) {
+      handler.reject(
+        DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          error: e,
+          type: DioExceptionType.badResponse,
+        ),
+        true,
+      );
+    }
   }
 }

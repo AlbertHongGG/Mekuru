@@ -1,74 +1,191 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mekuru/features/logger/domain/models/log_entry.dart';
-import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
-import 'package:uuid/uuid.dart';
+import 'package:mekuru/core/network/json_response_parser.dart';
+import 'package:mekuru/features/comic/data/sources/base_comic_provider.dart';
+import 'package:mekuru/features/logger/domain/models/api_log_category.dart';
+import 'package:mekuru/features/logger/domain/models/api_log_record.dart';
+import 'package:mekuru/features/logger/domain/services/i_api_logger.dart';
 
+class _ApiLogContext {
+  final Stopwatch stopwatch;
+  final String startTimeIso;
+  final String actionType;
+  final ApiLogRequest requestSnapshot;
+
+  _ApiLogContext({
+    required this.stopwatch,
+    required this.startTimeIso,
+    required this.actionType,
+    required this.requestSnapshot,
+  });
+}
+
+/// 結構化 API 互動日誌攔截器。
+///
+/// 設計不變量（由 [ApiClient.createProviderDio] 結構性強制）：
+/// 永遠掛載於 Provider 專屬攔截器（簽章／認證／AES 解密）**之後**：
+/// - `onRequest`：捕捉最終已簽章的 URL、Headers、QueryParameters 與 Body 快照。
+/// - `onResponse`：捕捉已經解密與結構化的回應 JSON Body。
+/// - `onError`：捕捉網路錯誤、HTTP 錯誤與上游攔截器拒絕之解密／驗證失敗。
 class ApiLogInterceptor extends Interceptor {
-  final ProviderListenable<IAppLogger> appLoggerProviderListenable;
-  final Ref ref;
+  static const String _contextExtraKey = '_mekuru_api_log_context';
+
+  final Ref _ref;
+  final ProviderListenable<IApiLogger> _apiLoggerProvider;
   final String? providerId;
 
-  ApiLogInterceptor(this.ref, this.appLoggerProviderListenable, {this.providerId});
+  ApiLogInterceptor(
+    this._ref,
+    this._apiLoggerProvider, {
+    this.providerId,
+  });
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    dynamic reqBody = options.data;
-    if (reqBody is List<int> || options.contentType?.contains('multipart/form-data') == true) {
-      reqBody = '[Binary Data / Stream]';
-    }
+    final stopwatch = Stopwatch()..start();
+    final actionType = options.extra['actionType'] as String? ?? 'Other';
 
-    final entry = LogEntry.api(
-      id: const Uuid().v4(),
-      method: options.method,
+    final requestSnapshot = ApiLogRequest(
       url: options.uri.toString(),
-      providerId: providerId,
-      actionType: options.extra['actionType'] as String? ?? 'Other',
-      requestHeaders: options.headers,
-      requestBody: reqBody,
-      timestamp: DateTime.now(),
+      method: options.method,
+      headers: Map<String, dynamic>.from(options.headers),
+      queryParameters: options.queryParameters.isNotEmpty
+          ? Map<String, dynamic>.from(options.queryParameters)
+          : null,
+      body: _snapshotRequestBody(options),
     );
 
-    // Save entire entry in extra to retrieve it in response
-    options.extra['api_log_entry'] = entry;
-    
-    ref.read(appLoggerProviderListenable).logApi(entry as ApiLogEntry);
-    
+    options.extra[_contextExtraKey] = _ApiLogContext(
+      stopwatch: stopwatch,
+      startTimeIso: DateTime.now().toIso8601String(),
+      actionType: actionType,
+      requestSnapshot: requestSnapshot,
+    );
+
     super.onRequest(options, handler);
   }
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    _updateLog(response.requestOptions, response);
+    final ctx = _extractContext(response.requestOptions);
+    ctx.stopwatch.stop();
+
+    final statusCode = response.statusCode;
+    final isError = statusCode != null && (statusCode < 200 || statusCode >= 300);
+    final category = ApiLogCategory.fromProviderId(providerId);
+    final sourceName = '${category.label} · ${ctx.actionType}';
+
+    final record = ApiLogRecord(
+      timestamp: ctx.startTimeIso,
+      category: category,
+      actionType: ctx.actionType,
+      sourceName: sourceName,
+      method: ctx.requestSnapshot.method,
+      statusCode: statusCode,
+      durationMs: ctx.stopwatch.elapsedMilliseconds,
+      isError: isError,
+      request: ctx.requestSnapshot,
+      response: ApiLogResponse(
+        statusCode: statusCode,
+        headers: Map<String, dynamic>.from(response.headers.map),
+        body: _snapshotResponseBody(response),
+        error: isError ? 'HTTP $statusCode: ${response.statusMessage ?? ''}' : null,
+      ),
+    );
+
+    unawaited(_ref.read(_apiLoggerProvider).logInteraction(record));
     super.onResponse(response, handler);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    _updateLog(err.requestOptions, err.response, error: err.toString());
+    final ctx = _extractContext(err.requestOptions);
+    ctx.stopwatch.stop();
+
+    final response = err.response;
+    final statusCode = response?.statusCode;
+    final category = ApiLogCategory.fromProviderId(providerId);
+    final sourceName = '${category.label} · ${ctx.actionType}';
+
+    final record = ApiLogRecord(
+      timestamp: ctx.startTimeIso,
+      category: category,
+      actionType: ctx.actionType,
+      sourceName: sourceName,
+      method: ctx.requestSnapshot.method,
+      statusCode: statusCode,
+      durationMs: ctx.stopwatch.elapsedMilliseconds,
+      isError: true,
+      request: ctx.requestSnapshot,
+      response: ApiLogResponse(
+        statusCode: statusCode,
+        headers: response != null
+            ? Map<String, dynamic>.from(response.headers.map)
+            : null,
+        body: response != null ? _snapshotResponseBody(response) : null,
+        error: _formatErrorMessage(err),
+      ),
+    );
+
+    unawaited(_ref.read(_apiLoggerProvider).logInteraction(record));
     super.onError(err, handler);
   }
 
-  void _updateLog(RequestOptions options, Response? response, {String? error}) {
-    final existingLog = options.extra['api_log_entry'] as LogEntry?;
-    if (existingLog == null || existingLog is! ApiLogEntry) return;
+  _ApiLogContext _extractContext(RequestOptions options) {
+    final existing = options.extra[_contextExtraKey];
+    if (existing is _ApiLogContext) return existing;
 
-    dynamic resBody = response?.data;
-    if (options.responseType == ResponseType.bytes || options.responseType == ResponseType.stream) {
-      resBody = '[Binary Data / Stream]';
-    } else if (resBody is List<int>) {
-      resBody = '[Binary Data]';
-    }
-
-    final updatedLog = existingLog.copyWith(
-      statusCode: response?.statusCode,
-      responseHeaders: response?.headers.map,
-      responseBody: resBody,
-      responseTime: DateTime.now(),
-      error: error,
+    final actionType = options.extra['actionType'] as String? ?? 'Other';
+    return _ApiLogContext(
+      stopwatch: Stopwatch(),
+      startTimeIso: DateTime.now().toIso8601String(),
+      actionType: actionType,
+      requestSnapshot: ApiLogRequest(
+        url: options.uri.toString(),
+        method: options.method,
+        headers: Map<String, dynamic>.from(options.headers),
+        queryParameters: options.queryParameters.isNotEmpty
+            ? Map<String, dynamic>.from(options.queryParameters)
+            : null,
+        body: _snapshotRequestBody(options),
+      ),
     );
+  }
 
-    ref.read(appLoggerProviderListenable).logApi(updatedLog);
+  dynamic _snapshotRequestBody(RequestOptions options) {
+    final data = options.data;
+    if (data == null) return null;
+    if (data is List<int> ||
+        options.contentType?.contains('multipart/form-data') == true) {
+      return '[Binary Data / Stream]';
+    }
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    return JsonResponseParser.tryDecodeIfJsonString(data);
+  }
+
+  dynamic _snapshotResponseBody(Response response) {
+    final options = response.requestOptions;
+    final data = response.data;
+    if (data == null) return null;
+    if (options.responseType == ResponseType.bytes ||
+        options.responseType == ResponseType.stream) {
+      return '[Binary Data / Stream]';
+    }
+    if (data is List<int>) {
+      return '[Binary Data]';
+    }
+    return JsonResponseParser.tryDecodeIfJsonString(data);
+  }
+
+  String _formatErrorMessage(DioException err) {
+    final inner = err.error;
+    if (inner is ServerException) return inner.message;
+    if (inner is AuthException) return inner.message;
+    if (inner != null) return inner.toString();
+    if (err.message != null && err.message!.isNotEmpty) return err.message!;
+    return err.toString();
   }
 }
-

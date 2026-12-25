@@ -27,6 +27,12 @@ abstract class BaseComicProvider implements IComicProvider {
       final result = await apiCall();
       return Success(result);
     } on DioException catch (e) {
+      if (e.error is AuthException) {
+        return Error(AuthFailure((e.error as AuthException).message));
+      }
+      if (e.error is ServerException) {
+        return Error(ServerFailure((e.error as ServerException).message));
+      }
       if (e.response != null) {
         return Error(ServerFailure('伺服器錯誤 (HTTP ${e.response?.statusCode})'));
       }

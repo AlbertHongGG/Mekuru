@@ -20,7 +20,7 @@ import 'package:mekuru/core/routes/app_routes.dart';
 import 'package:mekuru/features/logger/presentation/pages/system_log_viewer_screen.dart';
 import 'package:mekuru/features/logger/presentation/pages/api_log_list_page.dart';
 import 'package:mekuru/features/logger/presentation/pages/api_log_detail_page.dart';
-import 'package:mekuru/features/logger/domain/models/log_entry.dart';
+import 'package:mekuru/features/logger/domain/models/api_log_entry.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,7 +62,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.apiLogDetail,
             pageBuilder: (context, state) => CupertinoPage(
               child: ApiLogDetailPage(
-                shallowLog: state.extra as ApiLogEntry,
+                entry: state.extra as ApiLogEntry,
               ),
             ),
           ),

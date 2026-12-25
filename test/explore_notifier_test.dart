@@ -14,7 +14,6 @@ import 'package:mekuru/features/comic/domain/models/paginated_result.dart';
 import 'package:mekuru/features/comic/domain/repositories/i_comic_repository.dart';
 import 'package:mekuru/features/explore/domain/models/explore_feed_state.dart';
 import 'package:mekuru/features/explore/presentation/providers/explore_provider.dart';
-import 'package:mekuru/features/logger/domain/models/log_entry.dart';
 import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
 
 class _InMemoryLocalStorage<T> implements ILocalStorage<T> {
@@ -59,9 +58,6 @@ class _InMemoryLocalStorage<T> implements ILocalStorage<T> {
 }
 
 class _NoopAppLogger implements IAppLogger {
-  @override
-  void logApi(ApiLogEntry entry) {}
-
   @override
   void logSystemEvent(String eventType, Map<String, dynamic> data) {}
 }

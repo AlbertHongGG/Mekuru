@@ -1,43 +1,17 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:flutter/foundation.dart';
 
-part 'log_entry.freezed.dart';
-part 'log_entry.g.dart';
+/// 系統通知事件日誌模型（保存於 Hive `box_system_logs`）。
+@immutable
+class SystemLogEntry {
+  final String id;
+  final DateTime timestamp;
+  final String eventType;
+  final dynamic data;
 
-@Freezed(unionKey: 'type')
-sealed class LogEntry with _$LogEntry {
-  const LogEntry._();
-
-  const factory LogEntry.api({
-    required String id,
-    required DateTime timestamp,
-    required String method,
-    required String url,
-    String? providerId,
-    String? actionType,
-    @Default({}) Map<String, dynamic> requestHeaders,
-    dynamic requestBody,
-    int? statusCode,
-    Map<String, dynamic>? responseHeaders,
-    dynamic responseBody,
-    DateTime? responseTime,
-    String? error,
-  }) = ApiLogEntry;
-
-  const factory LogEntry.system({
-    required String id,
-    required DateTime timestamp,
-    required String eventType,
-    required dynamic data,
-  }) = SystemLogEntry;
-
-  factory LogEntry.fromJson(Map<String, dynamic> json) => _$LogEntryFromJson(json);
-
-  int? get durationMs {
-    if (this is ApiLogEntry) {
-      final api = this as ApiLogEntry;
-      if (api.responseTime == null) return null;
-      return api.responseTime!.difference(api.timestamp).inMilliseconds;
-    }
-    return null;
-  }
+  const SystemLogEntry({
+    required this.id,
+    required this.timestamp,
+    required this.eventType,
+    required this.data,
+  });
 }

@@ -60,6 +60,7 @@ class GuaziInterceptor extends Interceptor {
           error: e is AuthException ? e : AuthException('無法取得 Guazi 認證: $e'),
           type: DioExceptionType.unknown,
         ),
+        true,
       );
     }
   }
@@ -86,6 +87,7 @@ class GuaziInterceptor extends Interceptor {
               ),
               type: DioExceptionType.badResponse,
             ),
+            true,
           );
           return;
         }
@@ -108,6 +110,7 @@ class GuaziInterceptor extends Interceptor {
               error: AuthException('Guazi Token 自動換發重試失敗: $e'),
               type: DioExceptionType.badResponse,
             ),
+            true,
           );
           return;
         }
@@ -123,6 +126,7 @@ class GuaziInterceptor extends Interceptor {
             error: ServerException(msg),
             type: DioExceptionType.badResponse,
           ),
+          true,
         );
         return;
       }

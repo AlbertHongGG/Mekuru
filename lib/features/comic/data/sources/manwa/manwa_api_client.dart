@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:mekuru/core/network/json_response_parser.dart';
 import 'package:mekuru/features/comic/data/sources/base_comic_provider.dart';
 import 'models/manwa_models.dart';
 
@@ -7,10 +8,12 @@ class ManwaApiClient {
 
   ManwaApiClient(this._dio);
 
-  void _checkResponse(Map<String, dynamic> data) {
+  Map<String, dynamic> _checkResponse(dynamic rawData) {
+    final data = JsonResponseParser.ensureJsonMap(rawData, sourceName: 'Manwa');
     if (data['code'] != 1) {
-      throw ServerException(data['msg'] ?? '未知錯誤');
+      throw ServerException(data['msg']?.toString() ?? '未知錯誤');
     }
+    return data;
   }
 
   Future<MwResponse<MwExploreResult>> getExploreComics({
@@ -31,10 +34,12 @@ class ManwaApiClient {
       },
       options: Options(extra: {'actionType': 'Explore'}),
     );
-    _checkResponse(response.data);
+    final data = _checkResponse(response.data);
     return MwResponse<MwExploreResult>.fromJson(
-      response.data,
-      (json) => MwExploreResult.fromJson(json as Map<String, dynamic>),
+      data,
+      (json) => MwExploreResult.fromJson(
+        JsonResponseParser.ensureJsonMap(json, sourceName: 'Manwa'),
+      ),
     );
   }
 
@@ -70,10 +75,12 @@ class ManwaApiClient {
       queryParameters: {'k': keyword, 'page': page},
       options: Options(extra: {'actionType': 'Search'}),
     );
-    _checkResponse(response.data);
+    final data = _checkResponse(response.data);
     return MwResponse<MwExploreResult>.fromJson(
-      response.data,
-      (json) => MwExploreResult.fromJson(json as Map<String, dynamic>),
+      data,
+      (json) => MwExploreResult.fromJson(
+        JsonResponseParser.ensureJsonMap(json, sourceName: 'Manwa'),
+      ),
     );
   }
 }

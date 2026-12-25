@@ -14,7 +14,6 @@ class HiveAdapters {
     Hive.registerAdapter(ComicMetadataEntityAdapter());
     Hive.registerAdapter(FavoriteEntityAdapter());
     Hive.registerAdapter(HistoryEntityAdapter());
-    Hive.registerAdapter(ApiLogEntryAdapter());
     Hive.registerAdapter(SystemLogEntryAdapter());
     Hive.registerAdapter(ArchiveTaskStatusAdapter());
     Hive.registerAdapter(ChapterTaskAdapter());
@@ -152,62 +151,6 @@ class HistoryEntityAdapter extends TypeAdapter<HistoryEntity> {
       ..writeInt(obj.updatedAt.millisecondsSinceEpoch)
       ..writeStringList(obj.readChapterIds)
       ..writeInt(obj.lastReadChapterIndex ?? -1);
-  }
-}
-
-class ApiLogEntryAdapter extends TypeAdapter<ApiLogEntry> {
-  @override
-  final int typeId = 5;
-
-  @override
-  ApiLogEntry read(BinaryReader reader) {
-    return ApiLogEntry(
-      id: reader.readString(),
-      method: reader.readString(),
-      url: reader.readString(),
-      timestamp: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
-      requestHeaders: Map<String, dynamic>.from(jsonDecode(reader.readString())),
-      requestBody: jsonDecode(reader.readString()),
-      statusCode: reader.readBool() ? reader.readInt() : null,
-      responseHeaders: reader.readBool() ? Map<String, dynamic>.from(jsonDecode(reader.readString())) : null,
-      responseBody: reader.readBool() ? jsonDecode(reader.readString()) : null,
-      responseTime: reader.readBool() ? DateTime.fromMillisecondsSinceEpoch(reader.readInt()) : null,
-      error: reader.readBool() ? reader.readString() : null,
-    );
-  }
-
-  String _safeEncode(dynamic obj) {
-    if (obj == null) return 'null';
-    try {
-      return jsonEncode(obj);
-    } catch (_) {
-      return '"<Unencodable data: ${obj.runtimeType}>"';
-    }
-  }
-
-  @override
-  void write(BinaryWriter writer, ApiLogEntry obj) {
-    writer
-      ..writeString(obj.id)
-      ..writeString(obj.method)
-      ..writeString(obj.url)
-      ..writeInt(obj.timestamp.millisecondsSinceEpoch)
-      ..writeString(_safeEncode(obj.requestHeaders))
-      ..writeString(_safeEncode(obj.requestBody))
-      ..writeBool(obj.statusCode != null);
-    if (obj.statusCode != null) writer.writeInt(obj.statusCode!);
-
-    writer.writeBool(obj.responseHeaders != null);
-    if (obj.responseHeaders != null) writer.writeString(_safeEncode(obj.responseHeaders));
-
-    writer.writeBool(obj.responseBody != null);
-    if (obj.responseBody != null) writer.writeString(_safeEncode(obj.responseBody));
-
-    writer.writeBool(obj.responseTime != null);
-    if (obj.responseTime != null) writer.writeInt(obj.responseTime!.millisecondsSinceEpoch);
-
-    writer.writeBool(obj.error != null);
-    if (obj.error != null) writer.writeString(obj.error!);
   }
 }
 

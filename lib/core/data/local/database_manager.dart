@@ -16,7 +16,6 @@ class DatabaseManager {
   static const String boxUserFavorites = 'box_user_favorites';
   static const String boxReadingHistory = 'box_reading_history_v2';
   static const String boxSystemLogs = 'box_system_logs';
-  static const String boxApiLogs = 'box_api_logs_v2';
   static const String boxArchiveTasks = 'box_archive_tasks_v3';
   static const String boxArchiveComics = 'box_archive_comics_v3';
 
@@ -32,8 +31,7 @@ class DatabaseManager {
     await _safeOpenBox<ComicMetadataEntity>(boxComicMetadata);
     await _safeOpenBox<FavoriteEntity>(boxUserFavorites);
     await _safeOpenBox<HistoryEntity>(boxReadingHistory);
-    await _safeOpenBox<LogEntry>(boxSystemLogs);
-    await _safeOpenBox<LogEntry>(boxApiLogs);
+    await _safeOpenBox<SystemLogEntry>(boxSystemLogs);
     await _safeOpenBox<ArchiveTask>(boxArchiveTasks);
     await _safeOpenBox<LocalComicEntity>(boxArchiveComics);
 
@@ -46,6 +44,7 @@ class DatabaseManager {
       'box_reading_history',
       'box_comic_metadata',
       'box_api_logs',
+      'box_api_logs_v2',
       'box_archive_tasks',
       'box_archive_comics',
     ];
@@ -79,7 +78,6 @@ class DatabaseManager {
     await Hive.deleteBoxFromDisk(boxUserFavorites);
     await Hive.deleteBoxFromDisk(boxReadingHistory);
     await Hive.deleteBoxFromDisk(boxSystemLogs);
-    await Hive.deleteBoxFromDisk(boxApiLogs);
     await Hive.deleteBoxFromDisk(boxArchiveTasks);
     await Hive.deleteBoxFromDisk(boxArchiveComics);
   }

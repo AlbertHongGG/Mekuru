@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:mekuru/core/network/json_response_parser.dart';
 import 'package:mekuru/features/comic/data/sources/guazi/models/guazi_models.dart';
 import 'guazi_crypto.dart';
 
@@ -52,7 +53,14 @@ class GuaziApiClient {
       },
       options: Options(extra: {'actionType': 'Search'}),
     );
-    return GuaziComicList.fromJson(response.data['data']);
+    final root = JsonResponseParser.ensureJsonMap(response.data, sourceName: 'Guazi');
+    final data = root['data'];
+    if (data == null || (data is String && data.trim().isEmpty)) {
+      return const GuaziComicList();
+    }
+    return GuaziComicList.fromJson(
+      JsonResponseParser.ensureJsonMap(data, sourceName: 'Guazi'),
+    );
   }
 
   Future<GuaziComicList> exploreComics(int page, {int pageSize = 20}) async {
@@ -65,6 +73,13 @@ class GuaziApiClient {
       },
       options: Options(extra: {'actionType': 'Explore'}),
     );
-    return GuaziComicList.fromJson(response.data['data']);
+    final root = JsonResponseParser.ensureJsonMap(response.data, sourceName: 'Guazi');
+    final data = root['data'];
+    if (data == null || (data is String && data.trim().isEmpty)) {
+      return const GuaziComicList();
+    }
+    return GuaziComicList.fromJson(
+      JsonResponseParser.ensureJsonMap(data, sourceName: 'Guazi'),
+    );
   }
 }

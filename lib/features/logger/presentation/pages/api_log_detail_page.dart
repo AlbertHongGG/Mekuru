@@ -1,253 +1,162 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/core/widgets/json_tree_viewer.dart';
-import 'package:mekuru/features/logger/domain/models/log_entry.dart';
+import 'package:mekuru/features/logger/domain/models/api_log_entry.dart';
+import 'package:mekuru/features/logger/presentation/widgets/log_inspector_header.dart';
 
-class ApiLogDetailPage extends ConsumerWidget {
-  final ApiLogEntry shallowLog;
+/// API 互動日誌詳情畫面（1:1 對齊 EquityTracker `ApiLogDetailScreen`）。
+///
+/// - 無 AppBar 與外框看板，頂部 `LogInspectorHeader` 隨捲動自然移出
+/// - 右上角複製按鈕複製「完整格式化 JSON 日誌（含 metadata、request、response 與 error）」
+/// - 透過 `JsonTreeViewer` 展示結構化 `REQUEST` 與 `RESPONSE` 節點
+class ApiLogDetailPage extends ConsumerStatefulWidget {
+  final ApiLogEntry entry;
 
   const ApiLogDetailPage({
     super.key,
-    required this.shallowLog,
+    required this.entry,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ApiLogDetailPage> createState() => _ApiLogDetailPageState();
+}
+
+class _ApiLogDetailPageState extends ConsumerState<ApiLogDetailPage> {
+  late Future<Map<String, dynamic>> _payloadFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _payloadFuture = widget.entry.resolvePayload();
+  }
+
+  @override
+  void didUpdateWidget(covariant ApiLogDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.entry.id != widget.entry.id) {
+      _payloadFuture = widget.entry.resolvePayload();
+    }
+  }
+
+  Future<void> _copyFullLog(Map<String, dynamic> payload) async {
+    final prettyJson = const JsonEncoder.withIndent('  ').convert(payload);
+    await Clipboard.setData(ClipboardData(text: prettyJson));
+    ref.read(notificationProvider.notifier).showSuccess('已複製完整 API 日誌');
+  }
+
+  int? _extractStatusCode(dynamic response) {
+    if (response is Map) {
+      final code = response['statusCode'] ??
+          response['status_code'] ??
+          response['status'];
+      if (code is int) return code;
+      if (code is String) return int.tryParse(code);
+    }
+    return widget.entry.statusCode;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    // In the new DAO architecture, shallowLog IS the full log.
-    final fullLog = shallowLog;
-    
+    final primary = Theme.of(context).primaryColor;
+
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
-      body: Stack(
-        children: [
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(left: 16, right: 16, top: 24, bottom: 40),
+      backgroundColor:
+          isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
+      body: SafeArea(
+        bottom: false,
+        child: FutureBuilder<Map<String, dynamic>>(
+          future: _payloadFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (snapshot.hasError) {
+              return Center(
+                child: Text(
+                  '讀取日誌失敗: ${snapshot.error}',
+                  style: const TextStyle(fontFamily: 'Outfit'),
+                ),
+              );
+            }
+
+            final payload = snapshot.data ?? const <String, dynamic>{};
+            final request = payload['request'];
+            final response = payload['response'];
+            final statusCode = _extractStatusCode(response);
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20.0,
+                vertical: 12.0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildUnifiedHeaderBlock(context, isDark, shallowLog),
-                  const SizedBox(height: 24),
-                  
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (fullLog.requestHeaders.isNotEmpty) ...[
-                        JsonTreeViewer(
-                          data: fullLog.requestHeaders,
-                          isDark: isDark,
-                          rootName: 'Request Headers',
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-
-                      if (fullLog.requestBody != null) ...[
-                        JsonTreeViewer(
-                          data: fullLog.requestBody,
-                          isDark: isDark,
-                          rootName: 'Request Body',
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-
-                      if (fullLog.responseHeaders != null && fullLog.responseHeaders!.isNotEmpty) ...[
-                        JsonTreeViewer(
-                          data: fullLog.responseHeaders,
-                          isDark: isDark,
-                          rootName: 'Response Headers',
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-
-                      if (fullLog.responseBody != null) ...[
-                        JsonTreeViewer(
-                          data: fullLog.responseBody,
-                          isDark: isDark,
-                          rootName: 'Response Body',
-                        ),
-                      ],
-                    ],
+                  LogInspectorHeader(
+                    entry: widget.entry,
+                    statusCode: statusCode,
+                    onCopyLog: () => _copyFullLog(payload),
                   ),
-                ],
-              ),
-            ),
-          ),
-          
-          _buildEdgeSwipeDetector(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEdgeSwipeDetector(BuildContext context) {
-    return Positioned(
-      left: 0,
-      top: 0,
-      bottom: 0,
-      width: 40,
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragEnd: (details) {
-          if (details.primaryVelocity != null && details.primaryVelocity! > 300) {
-            Navigator.of(context).pop();
-          }
-        },
-      ),
-    );
-  }
-
-  Widget _buildUnifiedHeaderBlock(BuildContext context, bool isDark, ApiLogEntry log) {
-    Color methodColor;
-    switch (log.method.toUpperCase()) {
-      case 'GET':
-        methodColor = Colors.blue;
-        break;
-      case 'POST':
-        methodColor = Colors.green;
-        break;
-      case 'PUT':
-        methodColor = Colors.orange;
-        break;
-      case 'DELETE':
-        methodColor = Colors.red;
-        break;
-      case 'PATCH':
-        methodColor = Colors.purple;
-        break;
-      default:
-        methodColor = Colors.grey;
-    }
-
-    Color statusColor = Colors.grey;
-    if (log.statusCode != null) {
-      if (log.statusCode! >= 200 && log.statusCode! < 300) {
-        statusColor = Colors.green;
-      } else if (log.statusCode! >= 400 && log.statusCode! < 500) {
-        statusColor = Colors.orange;
-      } else if (log.statusCode! >= 500) {
-        statusColor = Colors.red;
-      }
-    }
-
-    final timestamp = log.timestamp.toLocal().toString().split('.')[0];
-    final duration = log.durationMs != null ? '${log.durationMs} ms' : 'N/A';
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          )
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: methodColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    log.method.toUpperCase(),
-                    style: TextStyle(
-                      fontFamily: 'Outfit',
-                      fontWeight: FontWeight.w700,
-                      color: methodColor,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                if (log.statusCode != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '${log.statusCode}',
-                      style: TextStyle(
-                        fontFamily: 'Outfit',
-                        fontWeight: FontWeight.w700,
-                        color: statusColor,
-                        fontSize: 14,
+                  if (request != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 8),
+                      child: Text(
+                        'REQUEST',
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.5,
+                          color: primary,
+                        ),
                       ),
                     ),
-                  ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.copy_rounded, size: 20),
-                  color: isDark ? Colors.white54 : Colors.black54,
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: log.url));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('URL Copied!')),
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              log.url,
-              style: TextStyle(
-                fontSize: 16,
-                height: 1.4,
-                color: isDark ? Colors.white : Colors.black87,
-                fontWeight: FontWeight.w500,
+                    JsonTreeViewer(
+                      data: request,
+                      isDark: isDark,
+                      rootName: 'request',
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                  if (response != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 8),
+                      child: Text(
+                        'RESPONSE',
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.5,
+                          color: widget.entry.isError
+                              ? const Color(0xFFEF4444)
+                              : primary,
+                        ),
+                      ),
+                    ),
+                    JsonTreeViewer(
+                      data: response,
+                      isDark: isDark,
+                      rootName: 'response',
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                  if (request == null && response == null) ...[
+                    JsonTreeViewer(data: payload, isDark: isDark),
+                  ],
+                  const SizedBox(height: 48),
+                ],
               ),
-            ),
-            const SizedBox(height: 16),
-            Divider(color: isDark ? Colors.white12 : Colors.black12, height: 1),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildMetaInfoRow(Icons.calendar_today_rounded, timestamp, isDark),
-                _buildMetaInfoRow(Icons.timer_outlined, duration, isDark),
-              ],
-            ),
-          ],
+            );
+          },
         ),
       ),
-    );
-  }
-
-  Widget _buildMetaInfoRow(IconData icon, String text, bool isDark) {
-    return Row(
-      children: [
-        Icon(icon, size: 14, color: isDark ? Colors.white54 : Colors.black54),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: TextStyle(
-            fontFamily: 'Outfit',
-            fontSize: 13,
-            color: isDark ? Colors.white54 : Colors.black54,
-          ),
-        ),
-      ],
     );
   }
 }

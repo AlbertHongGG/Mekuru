@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:mekuru/core/network/json_response_parser.dart';
 import 'package:mekuru/features/comic/data/sources/copymg/models/copymg_models.dart';
 import 'package:mekuru/features/comic/data/sources/base_comic_provider.dart';
 
@@ -7,10 +8,12 @@ class CopyMGApiClient {
 
   CopyMGApiClient(this._dio);
 
-  void _checkResponse(Map<String, dynamic> data) {
+  Map<String, dynamic> _checkResponse(dynamic rawData) {
+    final data = JsonResponseParser.ensureJsonMap(rawData, sourceName: 'CopyMG');
     if (data['code'] != 200) {
-      throw ServerException(data['message'] ?? '未知錯誤');
+      throw ServerException(data['message']?.toString() ?? '未知錯誤');
     }
+    return data;
   }
 
   Future<CopyMGResponse<CmExploreResult>> getExploreComics({
@@ -29,10 +32,12 @@ class CopyMGApiClient {
       },
       options: Options(extra: {'actionType': 'Explore'}),
     );
-    _checkResponse(response.data);
+    final data = _checkResponse(response.data);
     return CopyMGResponse<CmExploreResult>.fromJson(
-      response.data,
-      (json) => CmExploreResult.fromJson(json as Map<String, dynamic>),
+      data,
+      (json) => CmExploreResult.fromJson(
+        JsonResponseParser.ensureJsonMap(json, sourceName: 'CopyMG'),
+      ),
     );
   }
 
@@ -98,10 +103,12 @@ class CopyMGApiClient {
       },
       options: Options(extra: {'actionType': 'Search'}),
     );
-    _checkResponse(response.data);
+    final data = _checkResponse(response.data);
     return CopyMGResponse<CmSearchResult>.fromJson(
-      response.data,
-      (json) => CmSearchResult.fromJson(json as Map<String, dynamic>),
+      data,
+      (json) => CmSearchResult.fromJson(
+        JsonResponseParser.ensureJsonMap(json, sourceName: 'CopyMG'),
+      ),
     );
   }
 }

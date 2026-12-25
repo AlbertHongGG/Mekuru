@@ -1,31 +1,45 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
 import 'package:mekuru/core/network/interceptors/api_log_interceptor.dart';
-import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
+import 'package:mekuru/features/logger/domain/services/i_api_logger.dart';
+import 'package:mekuru/features/logger/presentation/providers/api_log_manager.dart';
+import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
 
 class ApiClient {
   late final Dio _dio;
   final Ref _ref;
-  final ProviderListenable<IAppLogger> _appLoggerProvider;
-  
-  ApiClient(String baseUrl, this._ref, this._appLoggerProvider, {Dio? dioOverride}) {
-    _dio = dioOverride ?? Dio(
-      BaseOptions(
-        baseUrl: baseUrl,
-        connectTimeout: const Duration(seconds: 30),
-        receiveTimeout: const Duration(seconds: 30),
-      ),
-    );
-    
+  final ProviderListenable<IApiLogger> _apiLoggerProvider;
+
+  ApiClient(
+    String baseUrl,
+    this._ref,
+    this._apiLoggerProvider, {
+    Dio? dioOverride,
+  }) {
+    _dio = dioOverride ??
+        Dio(
+          BaseOptions(
+            baseUrl: baseUrl,
+            connectTimeout: const Duration(seconds: 30),
+            receiveTimeout: const Duration(seconds: 30),
+          ),
+        );
+
     if (dioOverride == null) {
-      _dio.interceptors.add(ApiLogInterceptor(_ref, _appLoggerProvider));
+      _dio.interceptors.add(ApiLogInterceptor(_ref, _apiLoggerProvider));
     }
   }
 
   Dio get dio => _dio;
 
-  Dio createProviderDio(String baseUrl, {String? providerId}) {
+  /// 建立漫畫來源專用 [Dio]，結構性保證攔截器執行順序：
+  /// 1. [interceptorBuilder] 建立的來源攔截器（簽章／認證／解密）永遠先執行；
+  /// 2. [ApiLogInterceptor] 永遠最後執行，以記錄最終請求與已解密之回應 JSON。
+  Dio createProviderDio(
+    String baseUrl, {
+    required String providerId,
+    List<Interceptor> Function(Dio dio)? interceptorBuilder,
+  }) {
     final newDio = Dio(
       BaseOptions(
         baseUrl: baseUrl,
@@ -33,7 +47,12 @@ class ApiClient {
         receiveTimeout: const Duration(seconds: 15),
       ),
     );
-    newDio.interceptors.add(ApiLogInterceptor(_ref, _appLoggerProvider, providerId: providerId));
+    if (interceptorBuilder != null) {
+      newDio.interceptors.addAll(interceptorBuilder(newDio));
+    }
+    newDio.interceptors.add(
+      ApiLogInterceptor(_ref, _apiLoggerProvider, providerId: providerId),
+    );
     return newDio;
   }
 
@@ -54,9 +73,9 @@ class ApiClient {
 final apiClientProvider = Provider<ApiClient>((ref) {
   ref.watch(settingsProvider);
   return ApiClient(
-    '' /* Legacy serverUrl removed */,
+    '',
     ref,
-    appLoggerProvider,
+    apiLoggerProvider,
   );
 });
 

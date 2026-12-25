@@ -19,8 +19,11 @@ class WebtoonProvider extends BaseComicProvider {
   late final Dio _imageDio;
 
   WebtoonProvider(ApiClient apiClient) {
-    _apiDio = apiClient.createProviderDio('https://global.apis.naver.com', providerId: _id);
-    _apiDio.interceptors.add(WebtoonAuthInterceptor());
+    _apiDio = apiClient.createProviderDio(
+      'https://global.apis.naver.com',
+      providerId: _id,
+      interceptorBuilder: (_) => [WebtoonAuthInterceptor()],
+    );
     _apiClient = WebtoonApiClient(_apiDio);
 
     _imageDio = apiClient.createImageDio();

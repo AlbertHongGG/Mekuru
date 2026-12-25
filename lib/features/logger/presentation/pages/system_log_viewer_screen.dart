@@ -156,7 +156,9 @@ class _SystemLogViewerScreenState extends ConsumerState<SystemLogViewerScreen> {
             child: Center(
               child: DragTarget<SystemLogEntry>(
                 onAcceptWithDetails: (details) async {
-                  await ref.read(systemLogsProvider.notifier).clearLogs();
+                  await ref
+                      .read(systemLogsProvider.notifier)
+                      .removeLog(details.data.id);
                 },
                 builder: (context, candidateData, rejectedData) {
                   final isHovering = candidateData.isNotEmpty;

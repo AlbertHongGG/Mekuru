@@ -32,12 +32,10 @@ final readingHistoryBoxProvider = Provider<ILocalStorage<HistoryEntity>>((ref) {
   return HiveLocalStorage<HistoryEntity>(Hive.box<HistoryEntity>(DatabaseManager.boxReadingHistory));
 });
 
-final systemLogsBoxProvider = Provider<ILocalStorage<LogEntry>>((ref) {
-  return HiveLocalStorage<LogEntry>(Hive.box<LogEntry>(DatabaseManager.boxSystemLogs));
-});
-
-final apiLogsBoxProvider = Provider<ILocalStorage<LogEntry>>((ref) {
-  return HiveLocalStorage<LogEntry>(Hive.box<LogEntry>(DatabaseManager.boxApiLogs));
+final systemLogsBoxProvider = Provider<ILocalStorage<SystemLogEntry>>((ref) {
+  return HiveLocalStorage<SystemLogEntry>(
+    Hive.box<SystemLogEntry>(DatabaseManager.boxSystemLogs),
+  );
 });
 
 final localLibraryStorageProvider = Provider<ILocalLibraryStorage>((ref) {

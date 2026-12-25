@@ -22,8 +22,11 @@ class ManwaProvider extends BaseComicProvider {
   late final Dio _imageDio;
 
   ManwaProvider(ApiClient apiClient) {
-    _apiDio = apiClient.createProviderDio('http://mseeowpm.pro', providerId: _id);
-    _apiDio.interceptors.add(ManwaInterceptor());
+    _apiDio = apiClient.createProviderDio(
+      'http://mseeowpm.pro',
+      providerId: _id,
+      interceptorBuilder: (_) => [ManwaInterceptor()],
+    );
     _apiClient = ManwaApiClient(_apiDio);
 
     _imageDio = apiClient.createImageDio();

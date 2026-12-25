@@ -5,15 +5,13 @@ import 'package:dio/dio.dart';
 import 'package:mekuru/core/error/result.dart';
 import 'package:mekuru/features/comic/data/sources/guazi/guazi_provider.dart';
 import 'package:mekuru/core/network/api_client.dart';
-import 'package:mekuru/features/logger/domain/services/app_logger_service.dart';
-import 'package:mekuru/features/logger/domain/models/log_entry.dart';
+import 'package:mekuru/features/logger/domain/models/api_log_record.dart';
+import 'package:mekuru/features/logger/domain/services/i_api_logger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class MockAppLogger implements IAppLogger {
+class MockApiLogger implements IApiLogger {
   @override
-  void logApi(ApiLogEntry entry) {}
-  @override
-  void logSystemEvent(String eventType, Map<String, dynamic> data) {}
+  Future<void> logInteraction(ApiLogRecord record) async {}
 }
 
 void main() {
@@ -27,7 +25,7 @@ void main() {
   group('GuaziProvider Integration Tests', () {
     test('exploreComics should acquire token and return decrypted comics list', () async {
       final container = ProviderContainer();
-      final loggerProv = Provider<IAppLogger>((ref) => MockAppLogger());
+      final loggerProv = Provider<IApiLogger>((ref) => MockApiLogger());
       final apiClient = ApiClient(
         '',
         container.read(Provider<Ref>((ref) => ref)),
@@ -56,7 +54,7 @@ void main() {
       });
 
       final container = ProviderContainer();
-      final loggerProv = Provider<IAppLogger>((ref) => MockAppLogger());
+      final loggerProv = Provider<IApiLogger>((ref) => MockApiLogger());
       final apiClient = ApiClient(
         '',
         container.read(Provider<Ref>((ref) => ref)),
@@ -89,7 +87,7 @@ void main() {
       });
 
       final container = ProviderContainer();
-      final loggerProv = Provider<IAppLogger>((ref) => MockAppLogger());
+      final loggerProv = Provider<IApiLogger>((ref) => MockApiLogger());
       final apiClient = ApiClient(
         '',
         container.read(Provider<Ref>((ref) => ref)),
@@ -114,7 +112,7 @@ void main() {
 
     test('Full reading pipeline: search -> detail -> chapters -> images', () async {
       final container = ProviderContainer();
-      final loggerProv = Provider<IAppLogger>((ref) => MockAppLogger());
+      final loggerProv = Provider<IApiLogger>((ref) => MockApiLogger());
       final apiClient = ApiClient(
         '',
         container.read(Provider<Ref>((ref) => ref)),

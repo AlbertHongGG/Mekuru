@@ -1,17 +1,17 @@
-import 'package:mekuru/features/library/domain/models/library_sort_mode.dart';
-import 'package:go_router/go_router.dart';
-import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
-import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
-import 'package:mekuru/features/library/presentation/providers/library_provider.dart';
-import 'package:mekuru/core/widgets/search_dialog.dart';
 import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
+import 'package:mekuru/core/widgets/app_search_bar.dart';
+import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
+import 'package:mekuru/features/comic/domain/models/comic_card_data.dart';
+import 'package:mekuru/features/library/domain/models/library_sort_mode.dart';
+import 'package:mekuru/features/library/presentation/providers/library_provider.dart';
 import 'package:mekuru/features/library/presentation/providers/library_update_provider.dart';
 import 'package:mekuru/features/library/presentation/widgets/comic_quick_action_sheet.dart';
-import 'package:mekuru/core/notifications/presentation/controllers/notification_controller.dart';
 
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
@@ -21,6 +21,44 @@ class LibraryPage extends ConsumerStatefulWidget {
 }
 
 class _LibraryPageState extends ConsumerState<LibraryPage> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  bool _isSearchOpen = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _openSearch() {
+    setState(() => _isSearchOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+  }
+
+  void _submitSearch(String raw) {
+    final trimmed = raw.trim();
+    if (_searchController.text != trimmed) {
+      _searchController.text = trimmed;
+      _searchController.selection =
+          TextSelection.collapsed(offset: trimmed.length);
+    }
+    _searchFocusNode.unfocus();
+    ref.read(libraryProvider.notifier).setSearchQuery(trimmed);
+  }
+
+  void _closeSearch() {
+    final hadActiveQuery = ref.read(libraryProvider).searchQuery.isNotEmpty;
+    _searchController.clear();
+    _searchFocusNode.unfocus();
+    setState(() => _isSearchOpen = false);
+    if (hadActiveQuery) {
+      ref.read(libraryProvider.notifier).setSearchQuery('');
+    }
+  }
   
   void _showProviderFilterBottomSheet(LibraryState state, ProviderRegistry registry) {
     final items = [
@@ -99,11 +137,24 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final state = ref.watch(libraryProvider);
     final registry = ref.watch(providerRegistryProvider);
 
+    final isShowingSearch = _isSearchOpen || state.searchQuery.isNotEmpty;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(state.searchQuery.isNotEmpty
-            ? '搜尋: ${state.searchQuery.raw}'
-            : '書庫'),
+        titleSpacing: isShowingSearch ? 16 : null,
+        title: isShowingSearch
+            ? AppSearchBar(
+                inputKey: const Key('library_search_input'),
+                clearButtonKey: const Key('library_search_clear_button'),
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                compact: true,
+                alwaysShowClear: true,
+                hintText: '搜尋書庫...',
+                onSubmitted: _submitSearch,
+                onClear: _closeSearch,
+              )
+            : const Text('書庫'),
         centerTitle: false,
         actions: [
           IconButton(
@@ -132,25 +183,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             icon: const Icon(Icons.sort_rounded),
             onPressed: () => _showSortBottomSheet(state.sortMode),
           ),
-          IconButton(
-            icon: Icon(state.searchQuery.isNotEmpty ? Icons.close_rounded : Icons.search_rounded),
-            onPressed: () {
-              if (state.searchQuery.isNotEmpty) {
-                ref.read(libraryProvider.notifier).setSearchQuery('');
-              } else {
-                showDialog(
-                  context: context,
-                  builder: (_) => SearchDialog(
-                    initialQuery: state.searchQuery.raw,
-                    hintText: '在書庫中搜尋...',
-                    onSearch: (query) {
-                      ref.read(libraryProvider.notifier).setSearchQuery(query);
-                    },
-                  ),
-                );
-              }
-            },
-          ),
+          if (!isShowingSearch)
+            IconButton(
+              key: const Key('library_search_open_button'),
+              icon: const Icon(Icons.search_rounded),
+              onPressed: _openSearch,
+            ),
         ],
       ),
       body: SafeArea(

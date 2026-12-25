@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/routes/app_routes.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
+import 'package:mekuru/core/widgets/app_search_bar.dart';
 import 'package:mekuru/core/widgets/app_sheet_container.dart';
 import 'package:mekuru/core/widgets/app_toggle_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_footer.dart';
@@ -16,7 +17,6 @@ import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/search/presentation/providers/global_search_provider.dart';
 import 'package:mekuru/features/search/presentation/providers/search_history_provider.dart';
 import 'package:mekuru/features/search/presentation/providers/search_source_preference_provider.dart';
-import 'package:mekuru/features/search/presentation/widgets/search_bar_card.dart';
 import 'package:mekuru/features/search/presentation/widgets/search_empty_state_card.dart';
 import 'package:mekuru/features/search/presentation/widgets/search_history_section.dart';
 
@@ -134,17 +134,33 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
                   )
                 : const SizedBox(width: double.infinity),
           ),
-          SearchBarCard(
-            controller: _controller,
-            focusNode: _focusNode,
-            compact: !isIdle,
-            hasSourceBadge:
-                state.hasFailedProviders || disabledIds.isNotEmpty,
-            hasSourceAlert: state.hasFailedProviders,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: _submitSearch,
-            onClear: _clearSearch,
-            onOpenSourceFilter: () => _openSourceFilterSheet(context),
+          Container(
+            height: isIdle ? null : kToolbarHeight,
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 4,
+              bottom: isIdle ? 4 : 0,
+            ),
+            alignment: Alignment.center,
+            child: Row(
+              children: [
+                Expanded(
+                  child: AppSearchBar(
+                    inputKey: const Key('global_search_input'),
+                    clearButtonKey: const Key('global_search_clear_button'),
+                    controller: _controller,
+                    focusNode: _focusNode,
+                    compact: !isIdle,
+                    alwaysShowClear: !isIdle,
+                    hintText: '搜尋漫畫名稱、作者...',
+                    onSubmitted: _submitSearch,
+                    onClear: _clearSearch,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                _buildSourceFilterAction(context, state, disabledIds),
+              ],
+            ),
           ),
           _buildStatusIndicator(context, state, notifier),
           Expanded(
@@ -152,6 +168,41 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSourceFilterAction(
+    BuildContext context,
+    GlobalSearchState state,
+    Set<String> disabledIds,
+  ) {
+    final hasBadge = state.hasFailedProviders || disabledIds.isNotEmpty;
+    final badgeColor =
+        state.hasFailedProviders ? Colors.redAccent : AppColors.primary;
+
+    return IconButton(
+      key: const Key('global_search_source_button'),
+      tooltip: '搜尋來源',
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.filter_list_rounded),
+          if (hasBadge)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+        ],
+      ),
+      onPressed: () => _openSourceFilterSheet(context),
     );
   }
 

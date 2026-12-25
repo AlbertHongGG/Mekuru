@@ -305,7 +305,7 @@ void main() {
     });
 
     testWidgets(
-        'local source search via SearchDialog finds both Traditional and Simplified archived comics',
+        'local source inline AppSearchBar supports Traditional/Simplified search, in-place edit, and X to close',
         (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -372,17 +372,40 @@ void main() {
       expect(find.text('進擊的番外'), findsOneWidget);
       expect(find.text('火影忍者'), findsOneWidget);
 
-      // Open SearchDialog and submit Traditional Chinese query
-      await tester.tap(find.byIcon(Icons.search_rounded));
+      // Open inline AppSearchBar and submit Traditional Chinese query
+      await tester.tap(find.byKey(const Key('explore_search_open_button')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '  進擊  ');
+      await tester.enterText(
+        find.byKey(const Key('explore_search_input')),
+        '  進擊  ',
+      );
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
 
-      expect(find.text('搜尋: 進擊'), findsOneWidget);
+      // Search bar remains editable with normalized query
+      final inputField =
+          tester.widget<TextField>(find.byKey(const Key('explore_search_input')));
+      expect(inputField.controller?.text, '進擊');
       expect(find.text('进击的巨人'), findsOneWidget);
       expect(find.text('進擊的番外'), findsOneWidget);
       expect(find.text('火影忍者'), findsNothing);
+
+      // Edit query directly in place without closing/reopening
+      await tester.enterText(
+        find.byKey(const Key('explore_search_input')),
+        '火影',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(find.text('火影忍者'), findsOneWidget);
+      expect(find.text('进击的巨人'), findsNothing);
+
+      // Tap X directly closes search and restores source switch title
+      await tester.tap(find.byKey(const Key('explore_search_clear_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('explore_search_input')), findsNothing);
+      expect(find.byKey(const Key('explore_source_switch_button')), findsOneWidget);
     });
 
     testWidgets(

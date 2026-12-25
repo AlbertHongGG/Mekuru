@@ -4,35 +4,112 @@ import 'package:go_router/go_router.dart';
 import 'package:mekuru/core/theme/app_colors.dart';
 import 'package:mekuru/core/widgets/app_bottom_sheet.dart';
 import 'package:mekuru/core/widgets/app_multi_select_bottom_sheet.dart';
+import 'package:mekuru/core/widgets/app_search_bar.dart';
 import 'package:mekuru/core/widgets/app_sheet_container.dart';
 import 'package:mekuru/core/widgets/comic_grid/comic_grid_footer.dart';
 import 'package:mekuru/core/widgets/comic_grid/responsive_comic_grid.dart';
 import 'package:mekuru/core/widgets/provider_ui_meta.dart';
-import 'package:mekuru/core/widgets/search_dialog.dart';
 import 'package:mekuru/features/comic/data/sources/provider_registry.dart';
 import 'package:mekuru/features/explore/domain/models/explore_feed_state.dart';
 import 'package:mekuru/features/explore/presentation/providers/explore_provider.dart';
 import 'package:mekuru/features/settings/presentation/providers/settings_provider.dart';
 
-class ExplorePage extends ConsumerWidget {
+class ExplorePage extends ConsumerStatefulWidget {
   const ExplorePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ExplorePage> createState() => _ExplorePageState();
+}
+
+class _ExplorePageState extends ConsumerState<ExplorePage> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  bool _isSearchOpen = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _openSearch() {
+    setState(() => _isSearchOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+  }
+
+  void _submitSearch(ExploreNotifier notifier, String raw) {
+    final trimmed = raw.trim();
+    if (_searchController.text != trimmed) {
+      _searchController.text = trimmed;
+      _searchController.selection =
+          TextSelection.collapsed(offset: trimmed.length);
+    }
+    _searchFocusNode.unfocus();
+    notifier.search(trimmed);
+  }
+
+  void _closeSearch(ExploreFeedState state, ExploreNotifier notifier) {
+    final hadActiveQuery = state.searchQuery.isNotEmpty;
+    _searchController.clear();
+    _searchFocusNode.unfocus();
+    setState(() => _isSearchOpen = false);
+    if (hadActiveQuery) {
+      notifier.search('');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<String>(
+      settingsProvider.select((s) => s.exploreSourceId),
+      (previous, next) {
+        if (previous != next) {
+          _searchController.clear();
+          _searchFocusNode.unfocus();
+          if (_isSearchOpen) {
+            setState(() => _isSearchOpen = false);
+          }
+        }
+      },
+    );
+
     final exploreSourceId =
         ref.watch(settingsProvider.select((s) => s.exploreSourceId));
+    final registry = ref.watch(providerRegistryProvider);
+    final providerName =
+        registry.findProvider(exploreSourceId)?.providerName ?? exploreSourceId;
     final state = ref.watch(exploreProvider(exploreSourceId));
     final notifier = ref.read(exploreProvider(exploreSourceId).notifier);
+    final isShowingSearch = _isSearchOpen || state.searchQuery.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
-        title: state.searchQuery.isNotEmpty
-            ? Text('搜尋: ${state.searchQuery.raw}')
+        titleSpacing: isShowingSearch ? 16 : null,
+        title: isShowingSearch
+            ? AppSearchBar(
+                inputKey: const Key('explore_search_input'),
+                clearButtonKey: const Key('explore_search_clear_button'),
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                compact: true,
+                alwaysShowClear: true,
+                hintText: '搜尋 $providerName...',
+                onSubmitted: (raw) => _submitSearch(notifier, raw),
+                onClear: () => _closeSearch(state, notifier),
+              )
             : _buildSourceSwitchButton(context, ref, exploreSourceId),
         centerTitle: false,
         actions: [
           _buildFilterAction(context, exploreSourceId, state),
-          _buildSearchAction(context, state, notifier),
+          if (!isShowingSearch)
+            IconButton(
+              key: const Key('explore_search_open_button'),
+              icon: const Icon(Icons.search_rounded),
+              onPressed: _openSearch,
+            ),
         ],
       ),
       body: _buildBody(context, exploreSourceId, state, notifier),
@@ -167,34 +244,6 @@ class ExplorePage extends ConsumerWidget {
             },
           ),
         );
-      },
-    );
-  }
-
-  Widget _buildSearchAction(
-    BuildContext context,
-    ExploreFeedState state,
-    ExploreNotifier notifier,
-  ) {
-    return IconButton(
-      icon: Icon(
-        state.searchQuery.isNotEmpty
-            ? Icons.close_rounded
-            : Icons.search_rounded,
-      ),
-      onPressed: () {
-        if (state.searchQuery.isNotEmpty) {
-          notifier.search('');
-        } else {
-          showDialog(
-            context: context,
-            builder: (_) => SearchDialog(
-              initialQuery: state.searchQuery.raw,
-              hintText: '在探索中搜尋...',
-              onSearch: notifier.search,
-            ),
-          );
-        }
       },
     );
   }
